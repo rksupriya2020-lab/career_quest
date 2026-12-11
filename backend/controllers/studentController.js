@@ -21,7 +21,7 @@ const registerStudent = async (req, res) => {
       companyWebsite,
     } = req.body;
 
-    if (!name || !email || !password) {
+    if (!name?.trim() || !email?.trim() || !password) {
       return res.status(400).json({
         success: false,
         message: "Name, email and password are required",
@@ -37,15 +37,24 @@ const registerStudent = async (req, res) => {
       });
     }
 
-    if (accountRole === "company" && !companyName) {
+    if (accountRole === "company" && !companyName?.trim()) {
       return res.status(400).json({
         success: false,
         message: "Company name is required",
       });
     }
 
+    if (password.length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least 6 characters",
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
     const existingStudent = await Student.findOne({
-      email: email.toLowerCase(),
+      email: normalizedEmail,
     });
 
     if (existingStudent) {
@@ -58,19 +67,22 @@ const registerStudent = async (req, res) => {
     const hashedPassword = await bcrypt.hash(password, 10);
 
     const student = await Student.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
       password: hashedPassword,
       phone,
       college: accountRole === "student" ? college : "",
       degree: accountRole === "student" ? degree : "",
-      graduationYear: accountRole === "student" ? graduationYear : null,
-      skills: accountRole === "student" ? skills : [],
+      graduationYear:
+        accountRole === "student" ? graduationYear : null,
+      skills: accountRole === "student" ? skills || [] : [],
       role: accountRole,
-      companyName: accountRole === "company" ? companyName : "",
+      companyName:
+        accountRole === "company" ? companyName.trim() : "",
       companyDescription:
         accountRole === "company" ? companyDescription : "",
-      companyWebsite: accountRole === "company" ? companyWebsite : "",
+      companyWebsite:
+        accountRole === "company" ? companyWebsite : "",
       approvalStatus:
         accountRole === "company" ? "pending" : "not_required",
     });
@@ -79,7 +91,8 @@ const registerStudent = async (req, res) => {
     if (accountRole === "company") {
       return res.status(201).json({
         success: true,
-        message: "Company registration submitted. Please wait for admin approval.",
+        message:
+          "Company registration submitted. Please wait for admin approval.",
       });
     }
 
@@ -89,7 +102,7 @@ const registerStudent = async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: "Student registered successfully",
       token,
@@ -103,14 +116,14 @@ const registerStudent = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
 
-// Login Student or Approved Company
+// Login Student, Approved Company or Admin
 const loginStudent = async (req, res) => {
   try {
     const { email, password } = req.body;
@@ -123,7 +136,7 @@ const loginStudent = async (req, res) => {
     }
 
     const student = await Student.findOne({
-      email: email.toLowerCase(),
+      email: email.trim().toLowerCase(),
     });
 
     if (!student) {
@@ -142,7 +155,10 @@ const loginStudent = async (req, res) => {
       });
     }
 
-    if (student.role === "company" && student.approvalStatus !== "approved") {
+    if (
+      student.role === "company" &&
+      student.approvalStatus !== "approved"
+    ) {
       return res.status(403).json({
         success: false,
         message:
@@ -158,7 +174,7 @@ const loginStudent = async (req, res) => {
       { expiresIn: "1d" }
     );
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Login successful",
       token,
@@ -173,7 +189,7 @@ const loginStudent = async (req, res) => {
       },
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -192,20 +208,20 @@ const getStudentProfile = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Profile retrieved successfully",
       student,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
   }
 };
 
-// Update profile
+// Update logged-in student profile
 const updateStudentProfile = async (req, res) => {
   try {
     const {
@@ -217,16 +233,20 @@ const updateStudentProfile = async (req, res) => {
       skills,
     } = req.body;
 
+    const updates = {};
+
+    if (name !== undefined) updates.name = name;
+    if (phone !== undefined) updates.phone = phone;
+    if (college !== undefined) updates.college = college;
+    if (degree !== undefined) updates.degree = degree;
+    if (graduationYear !== undefined) {
+      updates.graduationYear = graduationYear;
+    }
+    if (skills !== undefined) updates.skills = skills;
+
     const student = await Student.findByIdAndUpdate(
       req.user.id,
-      {
-        name,
-        phone,
-        college,
-        degree,
-        graduationYear,
-        skills,
-      },
+      { $set: updates },
       {
         new: true,
         runValidators: true,
@@ -240,13 +260,13 @@ const updateStudentProfile = async (req, res) => {
       });
     }
 
-    res.status(200).json({
+    return res.status(200).json({
       success: true,
       message: "Profile updated successfully",
       student,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });

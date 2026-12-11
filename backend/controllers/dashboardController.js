@@ -2,7 +2,6 @@
 const Job = require("../models/Job");
 const Application = require("../models/Application");
 
-// Get dashboard statistics for logged-in student
 const getDashboardStats = async (req, res) => {
   try {
     const studentId = req.user.id;
@@ -13,7 +12,7 @@ const getDashboardStats = async (req, res) => {
       shortlistedApplications,
       selectedApplications,
     ] = await Promise.all([
-      Job.countDocuments(),
+      Job.countDocuments({ isActive: true }),
       Application.countDocuments({ student: studentId }),
       Application.countDocuments({
         student: studentId,
@@ -37,7 +36,8 @@ const getDashboardStats = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch dashboard statistics.",
+      error: error.message,
     });
   }
 };

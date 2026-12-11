@@ -11,6 +11,8 @@ function Jobs() {
 
   const [jobs, setJobs] = useState([]);
   const [savedJobs, setSavedJobs] = useState([]);
+  const [appliedJobs, setAppliedJobs] = useState([]);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -22,15 +24,22 @@ function Jobs() {
         setLoading(true);
         setError("");
 
-        const jobsResponse = await api.get("/jobs");
-        setJobs(jobsResponse.jobs || []);
+        const [jobsResponse, savedResponse, applicationsResponse] =
+          await Promise.all([
+            api.get("/jobs"),
+            api.get("/saved-jobs"),
+            api.get("/applications/my-applications"),
+          ]);
 
-        try {
-          const savedResponse = await api.get("/saved-jobs");
-          setSavedJobs(savedResponse.savedJobs || []);
-        } catch (err) {
-          console.error("Could not load saved jobs:", err.message);
-        }
+        setJobs(jobsResponse.jobs || []);
+        setSavedJobs(savedResponse.savedJobs || []);
+
+        const applicationIds = (applicationsResponse.applications || [])
+          .map((application) =>
+            String(application.job?._id || application.job)
+          );
+
+        setAppliedJobs(applicationIds);
       } catch (err) {
         setError(err.message || "Unable to load jobs.");
       } finally {
@@ -48,6 +57,8 @@ function Jobs() {
 
   // Save job
   const handleSaveJob = async (jobId) => {
+    if (processingJob) return;
+
     try {
       setProcessingJob(jobId);
 
@@ -66,6 +77,8 @@ function Jobs() {
 
   // Apply for job
   const handleApplyJob = async (jobId) => {
+    if (processingJob || appliedJobs.includes(String(jobId))) return;
+
     try {
       setProcessingJob(jobId);
 
@@ -73,6 +86,11 @@ function Jobs() {
         jobId,
         coverLetter: "",
       });
+
+      setAppliedJobs((previous) => [
+        ...previous,
+        String(jobId),
+      ]);
 
       showMessage("Application submitted successfully!");
     } catch (err) {
@@ -82,7 +100,7 @@ function Jobs() {
     }
   };
 
-  // Experience options from actual job records
+  // Experience options from job records
   const experienceOptions = [
     ...new Set(
       jobs
@@ -100,7 +118,7 @@ function Jobs() {
       (job.company || "").toLowerCase().includes(searchText) ||
       (job.location || "").toLowerCase().includes(searchText) ||
       (job.skills || []).some((skill) =>
-        skill.toLowerCase().includes(searchText)
+        String(skill).toLowerCase().includes(searchText)
       );
 
     const matchesJobType =
@@ -178,7 +196,6 @@ function Jobs() {
 
           {/* Search and Filters */}
           <section className="jobs-search-panel">
-
             <div className="jobs-search">
               <span>🔍</span>
 
@@ -197,6 +214,8 @@ function Jobs() {
               <option value="All">All Opportunities</option>
               <option value="Internship">Internships</option>
               <option value="Full-time">Full Time</option>
+              <option value="Part-time">Part Time</option>
+              <option value="Remote">Remote</option>
             </select>
 
             <select
@@ -221,7 +240,6 @@ function Jobs() {
             >
               Clear Filters
             </button>
-
           </section>
 
           {/* Results */}
@@ -249,17 +267,19 @@ function Jobs() {
             </div>
           ) : (
             <section className="jobs-list">
-
               {filteredJobs.length > 0 ? (
                 filteredJobs.map((job) => {
-                  const jobId = job._id;
+                  const jobId = String(job._id);
 
                   const isSaved = savedJobs.some(
                     (savedJob) =>
                       String(
                         savedJob.job?._id || savedJob.job
-                      ) === String(jobId)
+                      ) === jobId
                   );
+
+                  const isApplied = appliedJobs.includes(jobId);
+                  const isProcessing = processingJob === jobId;
 
                   return (
                     <article
@@ -307,11 +327,10 @@ function Jobs() {
                       </div>
 
                       <div className="job-card-footer">
-
                         <button
                           className="save-job-button"
                           type="button"
-                          disabled={isSaved || processingJob === jobId}
+                          disabled={isSaved || Boolean(processingJob)}
                           onClick={() => handleSaveJob(jobId)}
                         >
                           {isSaved ? "✓ Saved" : "♡ Save Job"}
@@ -320,14 +339,15 @@ function Jobs() {
                         <button
                           className="apply-job-button"
                           type="button"
-                          disabled={processingJob === jobId}
+                          disabled={isApplied || Boolean(processingJob)}
                           onClick={() => handleApplyJob(jobId)}
                         >
-                          {processingJob === jobId
+                          {isProcessing
                             ? "Please wait..."
-                            : "Apply Now →"}
+                            : isApplied
+                              ? "✓ Applied"
+                              : "Apply Now →"}
                         </button>
-
                       </div>
                     </article>
                   );
@@ -349,10 +369,8 @@ function Jobs() {
                   </button>
                 </div>
               )}
-
             </section>
           )}
-
         </main>
       </div>
     </div>

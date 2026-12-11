@@ -14,10 +14,23 @@ const apiRequest = async (endpoint, options = {}) => {
     },
   });
 
-  const data = await response.json();
+  // Safely handle JSON and empty responses
+  const responseText = await response.text();
+
+  let data = {};
+
+  try {
+    data = responseText ? JSON.parse(responseText) : {};
+  } catch {
+    data = {
+      message: "The server returned an invalid response.",
+    };
+  }
 
   if (!response.ok) {
-    throw new Error(data.message || "Something went wrong");
+    throw new Error(
+      data.message || `Request failed with status ${response.status}`
+    );
   }
 
   return data;

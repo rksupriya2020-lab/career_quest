@@ -1,7 +1,7 @@
 
 const Guidance = require("../models/Guidance");
 
-// Get all career guidance
+// Get all guidance
 const getAllGuidance = async (req, res) => {
   try {
     const guidance = await Guidance.find().sort({ createdAt: -1 });
@@ -14,7 +14,8 @@ const getAllGuidance = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch guidance.",
+      error: error.message,
     });
   }
 };
@@ -22,11 +23,26 @@ const getAllGuidance = async (req, res) => {
 // Get guidance by category
 const getGuidanceByCategory = async (req, res) => {
   try {
-    const { category } = req.params;
+    const category = req.params.category?.trim();
+
+    if (!category) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a guidance category.",
+      });
+    }
+
+    const escapedCategory = category.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
 
     const guidance = await Guidance.find({
-      category: { $regex: `^${category}$`, $options: "i" },
-    });
+      category: {
+        $regex: `^${escapedCategory}$`,
+        $options: "i",
+      },
+    }).sort({ createdAt: -1 });
 
     res.status(200).json({
       success: true,
@@ -36,12 +52,13 @@ const getGuidanceByCategory = async (req, res) => {
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch guidance by category.",
+      error: error.message,
     });
   }
 };
 
-// Create new career guidance
+// Create guidance
 const createGuidance = async (req, res) => {
   try {
     const {
@@ -53,31 +70,41 @@ const createGuidance = async (req, res) => {
       targetRole,
     } = req.body;
 
-    if (!title || !category || !description) {
+    if (!title?.trim() || !category || !description?.trim()) {
       return res.status(400).json({
         success: false,
-        message: "Title, category and description are required",
+        message: "Title, category, and description are required.",
       });
     }
 
     const guidance = await Guidance.create({
-      title,
+      title: title.trim(),
       category,
-      description,
-      recommendedSkills,
-      resources,
-      targetRole,
+      description: description.trim(),
+      recommendedSkills: Array.isArray(recommendedSkills)
+        ? [...new Set(
+            recommendedSkills
+              .filter((skill) => typeof skill === "string")
+              .map((skill) => skill.trim())
+              .filter(Boolean)
+          )]
+        : [],
+      resources: Array.isArray(resources) ? resources : [],
+      targetRole: typeof targetRole === "string"
+        ? targetRole.trim()
+        : "",
     });
 
     res.status(201).json({
       success: true,
-      message: "Career guidance created successfully",
+      message: "Guidance created successfully.",
       guidance,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to create guidance.",
+      error: error.message,
     });
   }
 };

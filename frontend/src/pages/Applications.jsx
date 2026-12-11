@@ -13,28 +13,35 @@ function Applications() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    const fetchApplications = async () => {
-      try {
-        const response = await api.get("/applications/my-applications");
-        setApplications(response.applications || []);
-      } catch (err) {
-        setError(err.message || "Unable to load applications.");
-      } finally {
-        setLoading(false);
-      }
-    };
+  const fetchApplications = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
+      const response = await api.get("/applications/my-applications");
+      setApplications(response.applications || []);
+    } catch (err) {
+      setError(err.message || "Unable to load applications.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
     fetchApplications();
   }, []);
 
   const filteredApplications = applications.filter((application) => {
     const company = application.job?.company || "";
     const role = application.job?.title || "";
+    const location = application.job?.location || "";
+
+    const searchText = search.toLowerCase().trim();
 
     const matchesSearch =
-      company.toLowerCase().includes(search.toLowerCase()) ||
-      role.toLowerCase().includes(search.toLowerCase());
+      company.toLowerCase().includes(searchText) ||
+      role.toLowerCase().includes(searchText) ||
+      location.toLowerCase().includes(searchText);
 
     const matchesFilter =
       filter === "All" || application.status === filter;
@@ -48,7 +55,11 @@ function Applications() {
   const formatDate = (date) => {
     if (!date) return "N/A";
 
-    return new Date(date).toLocaleDateString("en-IN", {
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "N/A";
+
+    return parsedDate.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -60,14 +71,14 @@ function Applications() {
 
   const getNextStep = (status) => {
     switch (status) {
+      case "Under Review":
+        return "Await company feedback";
       case "Shortlisted":
         return "Prepare for interview";
       case "Selected":
         return "Selection completed";
       case "Rejected":
-        return "Application closed";
-      case "Interview Scheduled":
-        return "Attend scheduled interview";
+        return "Explore other opportunities";
       default:
         return "Awaiting response";
     }
@@ -88,7 +99,9 @@ function Applications() {
               <span className="professional-eyebrow">
                 CAREER MANAGEMENT
               </span>
+
               <h1>My Applications</h1>
+
               <p className="professional-header-label">
                 Track your submitted applications and monitor your recruitment progress.
               </p>
@@ -96,7 +109,11 @@ function Applications() {
 
             <div className="applications-header-reference">
               <span>APPLICATIONS</span>
-              <strong>{loading ? "..." : applications.length.toString().padStart(2, "0")}</strong>
+              <strong>
+                {loading
+                  ? "..."
+                  : applications.length.toString().padStart(2, "0")}
+              </strong>
             </div>
           </section>
 
@@ -104,27 +121,41 @@ function Applications() {
           <section className="professional-application-stats">
 
             <div className="professional-application-stat">
-              <span className="application-stat-label">TOTAL APPLICATIONS</span>
+              <span className="application-stat-label">
+                TOTAL APPLICATIONS
+              </span>
               <h2>{loading ? "..." : applications.length}</h2>
               <p>All submitted applications</p>
             </div>
 
             <div className="professional-application-stat">
-              <span className="application-stat-label">UNDER REVIEW</span>
-              <h2>{loading ? "..." : countStatus("Under Review")}</h2>
+              <span className="application-stat-label">
+                UNDER REVIEW
+              </span>
+              <h2>
+                {loading ? "..." : countStatus("Under Review")}
+              </h2>
               <p>Currently being reviewed</p>
             </div>
 
             <div className="professional-application-stat">
-              <span className="application-stat-label">SHORTLISTED</span>
-              <h2>{loading ? "..." : countStatus("Shortlisted")}</h2>
+              <span className="application-stat-label">
+                SHORTLISTED
+              </span>
+              <h2>
+                {loading ? "..." : countStatus("Shortlisted")}
+              </h2>
               <p>Moved to the next stage</p>
             </div>
 
             <div className="professional-application-stat">
-              <span className="application-stat-label">INTERVIEWS</span>
-              <h2>{loading ? "..." : countStatus("Interview Scheduled")}</h2>
-              <p>Scheduled interviews</p>
+              <span className="application-stat-label">
+                SELECTED
+              </span>
+              <h2>
+                {loading ? "..." : countStatus("Selected")}
+              </h2>
+              <p>Successfully selected</p>
             </div>
 
           </section>
@@ -137,8 +168,12 @@ function Applications() {
                 <span className="professional-eyebrow">
                   TRACKING CENTRE
                 </span>
+
                 <h2>Application History</h2>
-                <p>Review the status and details of your job applications.</p>
+
+                <p>
+                  Review the status and details of your job applications.
+                </p>
               </div>
 
               <span className="professional-count">
@@ -151,9 +186,10 @@ function Applications() {
 
               <div className="professional-application-search">
                 <span>⌕</span>
+
                 <input
                   type="text"
-                  placeholder="Search by company or job role..."
+                  placeholder="Search by company, job role or location..."
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
@@ -170,14 +206,20 @@ function Applications() {
                 <option value="Shortlisted">Shortlisted</option>
                 <option value="Rejected">Rejected</option>
                 <option value="Selected">Selected</option>
-                <option value="Interview Scheduled">Interview Scheduled</option>
               </select>
 
             </div>
 
             {error && (
               <div className="professional-application-error">
-                {error}
+                <p>{error}</p>
+
+                <button
+                  type="button"
+                  onClick={fetchApplications}
+                >
+                  Try Again
+                </button>
               </div>
             )}
 
@@ -188,7 +230,7 @@ function Applications() {
                 <div className="professional-application-empty">
                   Loading applications...
                 </div>
-              ) : filteredApplications.length > 0 ? (
+              ) : error ? null : filteredApplications.length > 0 ? (
 
                 filteredApplications.map((application, index) => (
                   <article
@@ -209,7 +251,9 @@ function Applications() {
                         <h3>
                           {application.job?.title || "Job unavailable"}
                         </h3>
+
                         <p>{application.job?.company || "N/A"}</p>
+
                         <span>
                           {application.job?.location || "Location unavailable"}
                         </span>
@@ -218,19 +262,26 @@ function Applications() {
 
                     <div className="professional-application-date">
                       <span>APPLIED ON</span>
-                      <strong>{formatDate(application.appliedDate)}</strong>
+                      <strong>
+                        {formatDate(application.appliedDate)}
+                      </strong>
                     </div>
 
                     <div className="professional-application-status">
                       <span>APPLICATION STATUS</span>
-                      <strong className={`professional-status-badge ${getStatusClass(application.status)}`}>
+
+                      <strong
+                        className={`professional-status-badge ${getStatusClass(application.status)}`}
+                      >
                         {application.status || "Applied"}
                       </strong>
                     </div>
 
                     <div className="professional-application-next">
                       <span>NEXT STEP</span>
-                      <strong>{getNextStep(application.status)}</strong>
+                      <strong>
+                        {getNextStep(application.status)}
+                      </strong>
                     </div>
 
                   </article>
@@ -240,11 +291,22 @@ function Applications() {
 
                 <div className="professional-application-empty">
                   <div className="professional-empty-symbol">—</div>
-                  <h3>No applications found</h3>
+
+                  <h3>
+                    {search || filter !== "All"
+                      ? "No matching applications"
+                      : "No applications yet"}
+                  </h3>
+
                   <p>
-                    There are no applications matching your current search or filter.
+                    {search || filter !== "All"
+                      ? "There are no applications matching your current search or filter."
+                      : "Your submitted job applications will appear here. Explore opportunities and apply for roles that match your skills."}
                   </p>
-                  <Link to="/jobs">Explore Job Opportunities</Link>
+
+                  <Link to="/jobs">
+                    Explore Job Opportunities
+                  </Link>
                 </div>
 
               )}
@@ -256,8 +318,10 @@ function Applications() {
           {/* Information Panel */}
           <section className="professional-application-tip">
             <div className="professional-tip-marker">i</div>
+
             <div>
               <h3>Stay Prepared</h3>
+
               <p>
                 Regularly monitor your application progress. Keep your resume,
                 technical skills, and interview preparation up to date.

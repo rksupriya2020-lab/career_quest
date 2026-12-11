@@ -11,13 +11,14 @@
 }
 
 .cq-manage-topbar {
-  height: 76px;
-  padding: 0 6%;
-  background: #ffffff;
+  min-height: 76px;
+  padding: 12px 6%;
+  background: #fff;
   border-bottom: 1px solid #e8edf4;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 15px;
 }
 
 .cq-manage-brand {
@@ -33,9 +34,10 @@
 .cq-manage-brand-icon {
   width: 38px;
   height: 38px;
+  flex-shrink: 0;
   border-radius: 9px;
   background: #315db2;
-  color: #ffffff;
+  color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -112,7 +114,7 @@
 
 .cq-job-form-panel,
 .cq-existing-jobs {
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #e8edf4;
   border-radius: 10px;
   box-shadow: 0 3px 14px rgba(25, 45, 75, 0.035);
@@ -155,12 +157,17 @@
 .cq-cancel-edit {
   padding: 9px 13px;
   border: 1px solid #dce3ee;
-  background: #ffffff;
+  background: #fff;
   color: #617087;
   border-radius: 6px;
   cursor: pointer;
   font-size: 11px;
   font-weight: 600;
+  transition: 0.2s ease;
+}
+
+.cq-cancel-edit:hover {
+  background: #f3f6fb;
 }
 
 /* FORM FIELDS */
@@ -191,7 +198,7 @@
   padding: 12px 13px;
   border: 1px solid #dfe5ee;
   border-radius: 6px;
-  background: #ffffff;
+  background: #fff;
   color: #33445c;
   font-family: inherit;
   font-size: 12px;
@@ -211,7 +218,9 @@
   box-shadow: 0 0 0 3px rgba(65, 105, 178, 0.09);
 }
 
-.cq-form-field input:disabled {
+.cq-form-field input:disabled,
+.cq-form-field select:disabled,
+.cq-form-field textarea:disabled {
   background: #f4f6f9;
   color: #8793a4;
   cursor: not-allowed;
@@ -231,6 +240,45 @@
   grid-column: 1 / -1;
 }
 
+/* SEARCH AND FILTER */
+
+.cq-job-search-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 13px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.cq-job-search-controls input,
+.cq-job-search-controls select {
+  min-height: 40px;
+  padding: 10px 13px;
+  border: 1px solid #dfe5ee;
+  border-radius: 6px;
+  background: #fff;
+  color: #33445c;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.cq-job-search-controls input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cq-job-search-controls select {
+  min-width: 150px;
+}
+
+.cq-job-search-controls input:focus,
+.cq-job-search-controls select:focus {
+  border-color: #5277c2;
+  box-shadow: 0 0 0 3px rgba(65, 105, 178, 0.09);
+}
+
 /* FORM ACTION */
 
 .cq-job-form-actions {
@@ -246,7 +294,7 @@
   border: none;
   border-radius: 6px;
   background: #315db2;
-  color: #ffffff;
+  color: #fff;
   font-size: 12px;
   font-weight: 650;
   cursor: pointer;
@@ -321,10 +369,15 @@
   border-bottom: none;
 }
 
+.cq-managed-job-info {
+  min-width: 0;
+}
+
 .cq-managed-job-info h3 {
   color: #26364e;
   font-size: 13px;
   font-weight: 700;
+  overflow-wrap: anywhere;
 }
 
 .cq-managed-job-info p {
@@ -376,12 +429,29 @@
   background: #ffebe8;
 }
 
+.cq-edit-job-button:disabled,
+.cq-close-job-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* RESPONSIVE */
+
+@media (max-width: 900px) {
+  .cq-manage-content {
+    width: 92%;
+  }
+
+  .cq-job-form-panel,
+  .cq-existing-jobs {
+    padding: 23px 20px;
+  }
+}
 
 @media (max-width: 700px) {
   .cq-manage-topbar {
-    height: 65px;
-    padding: 0 17px;
+    min-height: 65px;
+    padding: 10px 17px;
   }
 
   .cq-manage-content {
@@ -404,6 +474,15 @@
 
   .cq-full-width {
     grid-column: auto;
+  }
+
+  .cq-job-search-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cq-job-search-controls select {
+    width: 100%;
   }
 
   .cq-managed-job-card {
@@ -430,5 +509,9 @@
   .cq-existing-jobs-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .cq-managed-job-actions button {
+    flex: 1;
   }
 }

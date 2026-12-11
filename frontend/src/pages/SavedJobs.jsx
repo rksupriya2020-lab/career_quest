@@ -9,15 +9,32 @@ import api from "../api/api";
 function SavedJobs() {
   const [search, setSearch] = useState("");
   const [savedJobs, setSavedJobs] = useState([]);
+  const [appliedJobs, setAppliedJobs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [processingJob, setProcessingJob] = useState("");
 
   const fetchSavedJobs = async () => {
     try {
-      const response = await api.get("/saved-jobs");
-      setSavedJobs(response.savedJobs || []);
+      setLoading(true);
       setError("");
+
+      const [savedResponse, applicationsResponse] =
+        await Promise.all([
+          api.get("/saved-jobs"),
+          api.get("/applications/my-applications"),
+        ]);
+
+      setSavedJobs(savedResponse.savedJobs || []);
+
+      const applicationIds = (
+        applicationsResponse.applications || []
+      ).map((application) =>
+        String(application.job?._id || application.job)
+      );
+
+      setAppliedJobs(applicationIds);
     } catch (err) {
       setError(err.message || "Unable to load saved jobs.");
     } finally {
@@ -30,41 +47,74 @@ function SavedJobs() {
   }, []);
 
   const removeJob = async (jobId) => {
+    if (processingJob) return;
+
     try {
+      setProcessingJob(String(jobId));
+
       await api.delete(`/saved-jobs/${jobId}`);
 
       setSavedJobs((previousJobs) =>
-        previousJobs.filter((item) => item.job?._id !== jobId)
+        previousJobs.filter(
+          (item) =>
+            String(item.job?._id || item.job) !== String(jobId)
+        )
       );
 
       setMessage("Job removed from your saved list.");
     } catch (err) {
       setMessage(err.message || "Unable to remove job.");
+    } finally {
+      setProcessingJob("");
     }
   };
 
   const applyForJob = async (jobId) => {
+    if (
+      processingJob ||
+      appliedJobs.includes(String(jobId))
+    ) {
+      return;
+    }
+
     try {
+      setProcessingJob(String(jobId));
+
       await api.post("/applications", {
         jobId,
         coverLetter: "",
       });
 
+      setAppliedJobs((previous) => [
+        ...previous,
+        String(jobId),
+      ]);
+
       setMessage("Application submitted successfully!");
     } catch (err) {
       setMessage(err.message || "Unable to submit application.");
+    } finally {
+      setProcessingJob("");
     }
   };
 
   const filteredJobs = savedJobs.filter((item) => {
     const job = item.job;
+
     if (!job) return false;
 
-    const skills = (job.skills || []).join(" ");
+    const searchableText = [
+      job.title,
+      job.company,
+      job.location,
+      job.experience,
+      ...(job.skills || []),
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
 
-    return `${job.title} ${job.company} ${skills}`
-      .toLowerCase()
-      .includes(search.toLowerCase());
+    return searchableText.includes(search.toLowerCase().trim());
   });
 
   const internships = savedJobs.filter(
@@ -107,7 +157,6 @@ function SavedJobs() {
 
           {/* Overview */}
           <section className="professional-saved-stats">
-
             <div className="professional-saved-stat">
               <div className="professional-stat-top">
                 <span>Total Bookmarks</span>
@@ -134,12 +183,10 @@ function SavedJobs() {
               <h2>{fullTimeJobs}</h2>
               <p>Permanent opportunities</p>
             </div>
-
           </section>
 
           {/* Saved Opportunities */}
           <section className="professional-saved-section">
-
             <div className="professional-section-heading">
               <div>
                 <span className="professional-eyebrow">
@@ -162,7 +209,7 @@ function SavedJobs() {
               <span>⌕</span>
               <input
                 type="text"
-                placeholder="Search by job title, company or skill..."
+                placeholder="Search by job title, company, location or skill..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -186,10 +233,25 @@ function SavedJobs() {
               <div className="professional-saved-empty">
                 Loading your saved opportunities...
               </div>
+            ) : error ? (
+              <div className="professional-saved-empty">
+                <h3>Unable to load saved jobs</h3>
+                <p>{error}</p>
+                <button
+                  type="button"
+                  className="professional-apply-button"
+                  onClick={fetchSavedJobs}
+                >
+                  Try Again
+                </button>
+              </div>
             ) : filteredJobs.length > 0 ? (
               <div className="professional-saved-list">
                 {filteredJobs.map((item, index) => {
                   const job = item.job;
+                  const jobId = String(job._id);
+                  const isApplied = appliedJobs.includes(jobId);
+                  const isProcessing = processingJob === jobId;
 
                   return (
                     <article
@@ -197,7 +259,6 @@ function SavedJobs() {
                       key={item._id}
                     >
                       <div className="professional-saved-card-main">
-
                         <div className="professional-saved-company">
                           {job.company?.charAt(0) || "C"}
                         </div>
@@ -215,7 +276,9 @@ function SavedJobs() {
                           </p>
 
                           <div className="professional-saved-meta">
-                            <span>⌖ {job.location || "Location not specified"}</span>
+                            <span>
+                              ⌖ {job.location || "Location not specified"}
+                            </span>
                             <span>
                               {job.salary || "Salary not specified"}
                             </span>
@@ -228,7 +291,6 @@ function SavedJobs() {
                       </div>
 
                       <div className="professional-saved-bottom">
-
                         <div className="professional-saved-skills">
                           {(job.skills || []).map((skill) => (
                             <span key={skill}>{skill}</span>
@@ -243,22 +305,31 @@ function SavedJobs() {
                               )
                             : "Recently"}
                         </div>
-
                       </div>
 
                       <div className="professional-saved-actions">
                         <button
+                          type="button"
                           className="professional-remove-button"
-                          onClick={() => removeJob(job._id)}
+                          disabled={Boolean(processingJob)}
+                          onClick={() => removeJob(jobId)}
                         >
-                          Remove Bookmark
+                          {isProcessing
+                            ? "Please wait..."
+                            : "Remove Bookmark"}
                         </button>
 
                         <button
+                          type="button"
                           className="professional-apply-button"
-                          onClick={() => applyForJob(job._id)}
+                          disabled={isApplied || Boolean(processingJob)}
+                          onClick={() => applyForJob(jobId)}
                         >
-                          Apply Now →
+                          {isProcessing
+                            ? "Please wait..."
+                            : isApplied
+                              ? "✓ Applied"
+                              : "Apply Now →"}
                         </button>
                       </div>
                     </article>
@@ -267,21 +338,27 @@ function SavedJobs() {
               </div>
             ) : (
               <div className="professional-saved-empty">
-                <div className="professional-empty-symbol">BOOKMARKS</div>
+                <div className="professional-empty-symbol">
+                  BOOKMARKS
+                </div>
+
                 <h3>
-                  {search ? "No matching opportunities" : "No saved jobs yet"}
+                  {search
+                    ? "No matching opportunities"
+                    : "No saved jobs yet"}
                 </h3>
+
                 <p>
                   {search
                     ? "Try another search term to find your saved opportunities."
                     : "Your bookmarked jobs will appear here. Explore available opportunities and save the ones that match your career goals."}
                 </p>
+
                 <Link to="/jobs">
                   Explore Job Opportunities →
                 </Link>
               </div>
             )}
-
           </section>
         </main>
       </div>

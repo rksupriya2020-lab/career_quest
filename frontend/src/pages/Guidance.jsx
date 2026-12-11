@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
@@ -7,12 +7,17 @@ import api from "../api/api";
 
 function Guidance() {
   const [guidance, setGuidance] = useState([]);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchGuidance = async () => {
       try {
+        setLoading(true);
+        setError("");
+
         const response = await api.get("/guidance");
         setGuidance(response.guidance || []);
       } catch (err) {
@@ -25,22 +30,68 @@ function Guidance() {
     fetchGuidance();
   }, []);
 
+  const categories = ["All", "Career", "Skills", "Interview", "Learning"];
+
+  const filteredGuidance = useMemo(() => {
+    const searchText = search.toLowerCase().trim();
+
+    return guidance.filter((item) => {
+      const matchesCategory =
+        category === "All" || item.category === category;
+
+      const searchableText = [
+        item.title,
+        item.description,
+        item.targetRole,
+        item.category,
+        ...(item.recommendedSkills || []),
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+
+      return (
+        matchesCategory &&
+        searchableText.includes(searchText)
+      );
+    });
+  }, [guidance, search, category]);
+
   const skills = [
     ...new Set(
       guidance.flatMap((item) => item.recommendedSkills || [])
     ),
   ];
 
-  const careers = guidance.filter(
-    (item) => item.targetRole || item.category === "Career"
+  const careers = filteredGuidance.filter(
+    (item) => item.category === "Career" || item.targetRole
   );
 
-  const roadmaps = guidance.filter(
-    (item) => item.category === "Skills" || item.recommendedSkills?.length
+  const roadmaps = filteredGuidance.filter(
+    (item) =>
+      item.category === "Skills" ||
+      item.category === "Learning" ||
+      item.recommendedSkills?.length > 0
   );
 
-  const displayedCareers = careers.length ? careers : guidance;
-  const displayedRoadmaps = roadmaps.length ? roadmaps : guidance;
+  const getSafeUrl = (value) => {
+    if (typeof value !== "string") return null;
+
+    try {
+      const parsedUrl = new URL(value);
+
+      if (
+        parsedUrl.protocol === "http:" ||
+        parsedUrl.protocol === "https:"
+      ) {
+        return parsedUrl.href;
+      }
+
+      return null;
+    } catch {
+      return null;
+    }
+  };
 
   return (
     <div className="app-container">
@@ -51,33 +102,75 @@ function Guidance() {
 
         <main className="dashboard-content professional-guidance">
 
+          {/* Page Header */}
           <div className="professional-page-header">
             <div>
               <span className="professional-eyebrow">
                 STUDENT DEVELOPMENT
               </span>
+
               <h1>Career Guidance</h1>
+
               <p>
                 Explore career opportunities, identify essential skills
                 and follow structured learning pathways.
               </p>
             </div>
+
             <div className="professional-header-label">
               <span className="status-dot"></span>
               Learning Centre
             </div>
           </div>
 
+          {/* Search and Category Filters */}
+          <section className="professional-guidance-section">
+            <div className="professional-application-controls">
+              <div className="professional-application-search">
+                <span>⌕</span>
+
+                <input
+                  type="text"
+                  placeholder="Search careers, skills or learning resources..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+              </div>
+
+              <select
+                className="professional-application-filter"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+              >
+                {categories.map((item) => (
+                  <option key={item} value={item}>
+                    {item === "All" ? "All Categories" : item}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </section>
+
           {error && (
-            <div className="professional-error">{error}</div>
+            <div className="professional-error">
+              <p>{error}</p>
+
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+              >
+                Try Again
+              </button>
+            </div>
           )}
 
+          {/* Statistics */}
           <section className="professional-guidance-stats">
             <article className="professional-stat-box">
               <span className="professional-stat-icon">01</span>
               <div>
                 <p>Total Resources</p>
-                <h2>{guidance.length}</h2>
+                <h2>{loading ? "..." : guidance.length}</h2>
               </div>
             </article>
 
@@ -85,7 +178,7 @@ function Guidance() {
               <span className="professional-stat-icon">02</span>
               <div>
                 <p>Recommended Skills</p>
-                <h2>{skills.length}</h2>
+                <h2>{loading ? "..." : skills.length}</h2>
               </div>
             </article>
 
@@ -93,20 +186,24 @@ function Guidance() {
               <span className="professional-stat-icon">03</span>
               <div>
                 <p>Learning Pathways</p>
-                <h2>{roadmaps.length}</h2>
+                <h2>{loading ? "..." : roadmaps.length}</h2>
               </div>
             </article>
           </section>
 
+          {/* Career Recommendations */}
           <section className="professional-guidance-section">
             <div className="professional-section-heading">
               <div>
                 <span>CAREER EXPLORATION</span>
                 <h2>Recommended Career Paths</h2>
-                <p>Discover professional roles and the skills they require.</p>
+                <p>
+                  Discover professional roles and the skills they require.
+                </p>
               </div>
+
               <span className="professional-count">
-                {displayedCareers.length} Resources
+                {careers.length} Resources
               </span>
             </div>
 
@@ -114,13 +211,13 @@ function Guidance() {
               <div className="professional-empty">
                 Loading career recommendations...
               </div>
-            ) : displayedCareers.length === 0 ? (
+            ) : careers.length === 0 ? (
               <div className="professional-empty">
-                No career recommendations available yet.
+                No career recommendations available for this filter.
               </div>
             ) : (
               <div className="professional-career-grid">
-                {displayedCareers.map((career) => (
+                {careers.map((career) => (
                   <article
                     className="professional-career-card"
                     key={career._id}
@@ -129,6 +226,7 @@ function Guidance() {
                       <span className="professional-category">
                         {career.category || "Career"}
                       </span>
+
                       <span className="professional-card-number">
                         CAREER PATH
                       </span>
@@ -149,6 +247,7 @@ function Guidance() {
 
                     <div className="professional-skills">
                       <h4>Recommended Skills</h4>
+
                       <div className="professional-skill-tags">
                         {(career.recommendedSkills || []).map((skill) => (
                           <span key={skill}>{skill}</span>
@@ -168,17 +267,22 @@ function Guidance() {
             )}
           </section>
 
+          {/* Recommended Skills */}
           <section className="professional-guidance-section">
             <div className="professional-section-heading">
               <div>
                 <span>SKILL DEVELOPMENT</span>
                 <h2>Recommended Skills</h2>
-                <p>Key competencies identified in your career resources.</p>
+                <p>
+                  Key competencies identified in your career resources.
+                </p>
               </div>
             </div>
 
             <div className="professional-skills-panel">
-              {skills.length === 0 ? (
+              {loading ? (
+                <p>Loading recommended skills...</p>
+              ) : skills.length === 0 ? (
                 <p>No recommended skills available yet.</p>
               ) : (
                 skills.map((skill, index) => (
@@ -186,6 +290,7 @@ function Guidance() {
                     <div className="professional-skill-index">
                       {String(index + 1).padStart(2, "0")}
                     </div>
+
                     <strong>{skill}</strong>
                     <span>Recommended</span>
                   </div>
@@ -194,6 +299,7 @@ function Guidance() {
             </div>
           </section>
 
+          {/* Learning Roadmap */}
           <section
             className="professional-guidance-section"
             id="professional-roadmap"
@@ -202,10 +308,13 @@ function Guidance() {
               <div>
                 <span>STRUCTURED LEARNING</span>
                 <h2>Learning Roadmap</h2>
-                <p>Follow the available learning resources step by step.</p>
+                <p>
+                  Follow the available learning resources step by step.
+                </p>
               </div>
+
               <span className="professional-count">
-                {displayedRoadmaps.length} Steps
+                {roadmaps.length} Resources
               </span>
             </div>
 
@@ -214,12 +323,12 @@ function Guidance() {
                 <div className="professional-empty">
                   Loading learning resources...
                 </div>
-              ) : displayedRoadmaps.length === 0 ? (
+              ) : roadmaps.length === 0 ? (
                 <div className="professional-empty">
-                  No learning resources available yet.
+                  No learning resources available for this filter.
                 </div>
               ) : (
-                displayedRoadmaps.map((step, index) => (
+                roadmaps.map((step, index) => (
                   <article
                     className="professional-roadmap-item"
                     key={step._id}
@@ -229,7 +338,10 @@ function Guidance() {
                     </div>
 
                     <div className="professional-roadmap-content">
-                      <span>{step.category || "LEARNING RESOURCE"}</span>
+                      <span>
+                        {step.category || "LEARNING RESOURCE"}
+                      </span>
+
                       <h3>{step.title}</h3>
                       <p>{step.description}</p>
 
@@ -244,23 +356,28 @@ function Guidance() {
                       {step.resources?.length > 0 && (
                         <div className="professional-resource-links">
                           {step.resources.map((resource, resourceIndex) => {
+                            const resourceTitle =
+                              typeof resource === "string"
+                                ? resource
+                                : resource.title || resource.url;
+
                             const url =
                               typeof resource === "string"
-                                ? null
-                                : resource.url;
+                                ? getSafeUrl(resource)
+                                : getSafeUrl(resource.url);
 
                             return url ? (
                               <a
                                 key={resourceIndex}
                                 href={url}
                                 target="_blank"
-                                rel="noreferrer"
+                                rel="noopener noreferrer"
                               >
-                                {resource.title || url} ↗
+                                {resourceTitle || url} ↗
                               </a>
                             ) : (
                               <p key={resourceIndex}>
-                                {resource}
+                                {resourceTitle || "Resource"}
                               </p>
                             );
                           })}

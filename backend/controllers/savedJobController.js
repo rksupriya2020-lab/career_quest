@@ -1,4 +1,5 @@
 
+const mongoose = require("mongoose");
 const SavedJob = require("../models/SavedJob");
 const Job = require("../models/Job");
 
@@ -7,19 +8,22 @@ const saveJob = async (req, res) => {
   try {
     const { jobId } = req.body;
 
-    if (!jobId) {
+    if (!jobId || !mongoose.Types.ObjectId.isValid(jobId)) {
       return res.status(400).json({
         success: false,
-        message: "Job ID is required",
+        message: "Please provide a valid job ID.",
       });
     }
 
-    const job = await Job.findById(jobId);
+    const job = await Job.findOne({
+      _id: jobId,
+      isActive: true,
+    });
 
-    if (!job || !job.isActive) {
+    if (!job) {
       return res.status(404).json({
         success: false,
-        message: "Job not found",
+        message: "Job not found or no longer available.",
       });
     }
 
@@ -29,9 +33,9 @@ const saveJob = async (req, res) => {
     });
 
     if (existingSavedJob) {
-      return res.status(409).json({
+      return res.status(400).json({
         success: false,
-        message: "Job already saved",
+        message: "This job is already saved.",
       });
     }
 
@@ -42,13 +46,21 @@ const saveJob = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: "Job saved successfully",
+      message: "Job saved successfully.",
       savedJob,
     });
   } catch (error) {
+    if (error.code === 11000) {
+      return res.status(400).json({
+        success: false,
+        message: "This job is already saved.",
+      });
+    }
+
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to save job.",
+      error: error.message,
     });
   }
 };
@@ -58,44 +70,64 @@ const getSavedJobs = async (req, res) => {
   try {
     const savedJobs = await SavedJob.find({
       student: req.user.id,
-    }).populate("job");
+    })
+      .populate({
+        path: "job",
+        match: { isActive: true },
+      })
+      .sort({ createdAt: -1 });
+
+    const availableSavedJobs = savedJobs.filter(
+      (savedJob) => savedJob.job !== null
+    );
 
     res.status(200).json({
       success: true,
-      count: savedJobs.length,
-      savedJobs,
+      count: availableSavedJobs.length,
+      savedJobs: availableSavedJobs,
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to fetch saved jobs.",
+      error: error.message,
     });
   }
 };
 
-// Remove saved job
+// Remove a saved job
 const removeSavedJob = async (req, res) => {
   try {
-    const deletedJob = await SavedJob.findOneAndDelete({
+    const { jobId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(jobId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide a valid job ID.",
+      });
+    }
+
+    const savedJob = await SavedJob.findOneAndDelete({
       student: req.user.id,
-      job: req.params.jobId,
+      job: jobId,
     });
 
-    if (!deletedJob) {
+    if (!savedJob) {
       return res.status(404).json({
         success: false,
-        message: "Saved job not found",
+        message: "Saved job not found.",
       });
     }
 
     res.status(200).json({
       success: true,
-      message: "Saved job removed successfully",
+      message: "Saved job removed successfully.",
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: "Failed to remove saved job.",
+      error: error.message,
     });
   }
 };

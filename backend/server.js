@@ -4,6 +4,7 @@ const cors = require("cors");
 require("dotenv").config();
 
 const connectDB = require("./config/db");
+
 const studentRoutes = require("./routes/studentRoutes");
 const jobRoutes = require("./routes/jobRoutes");
 const savedJobRoutes = require("./routes/savedJobRoutes");
@@ -11,13 +12,21 @@ const applicationRoutes = require("./routes/applicationRoutes");
 const guidanceRoutes = require("./routes/guidanceRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
 const adminRoutes = require("./routes/adminRoutes");
+
 const app = express();
 
 // Middleware
-app.use(cors());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    methods: ["GET", "POST", "PUT", "DELETE"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  })
+);
+
 app.use(express.json());
 
-// Student routes
+// API routes
 app.use("/api/students", studentRoutes);
 app.use("/api/jobs", jobRoutes);
 app.use("/api/saved-jobs", savedJobRoutes);
@@ -26,7 +35,7 @@ app.use("/api/guidance", guidanceRoutes);
 app.use("/api/dashboard", dashboardRoutes);
 app.use("/api/admin", adminRoutes);
 
-// Test API
+// Backend welcome route
 app.get("/", (req, res) => {
   res.status(200).json({
     success: true,
