@@ -1,38 +1,32 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import api from "../api/api";
 
 function Profile() {
   const [isEditing, setIsEditing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
 
   const [profile, setProfile] = useState({
-    name: "Student Name",
-    email: "student@example.com",
-    phone: "+91 98765 43210",
-    location: "Tamil Nadu, India",
-    college: "Sri Eshwar College of Engineering",
-    degree: "B.E. Electrical and Electronics Engineering",
-    graduation: "2027",
-    about:
-      "Motivated engineering student interested in software development, problem-solving and emerging technologies. Passionate about learning new skills and building practical projects.",
+    name: "",
+    email: "",
+    phone: "",
+    college: "",
+    degree: "",
+    graduationYear: "",
+    skills: [],
   });
 
-  const skills = [
-    "Java",
-    "C Programming",
-    "Python",
-    "React",
-    "Spring Boot",
-    "MySQL",
-    "HTML & CSS",
-    "Problem Solving",
-  ];
+  const [skillsInput, setSkillsInput] = useState("");
 
   const projects = [
     {
       name: "CareerQuest",
-      technology: "React, Java, Spring Boot, MySQL",
+      technology: "React, Node.js, Express, MongoDB",
       description:
         "A smart career guidance and job opportunity management platform for students.",
     },
@@ -44,12 +38,112 @@ function Profile() {
     },
   ];
 
+  const about =
+    "Motivated engineering student interested in software development, problem-solving and emerging technologies. Passionate about learning new skills and building practical projects.";
+
+  const fetchProfile = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await api.get("/students/profile");
+      const student = response.student;
+
+      setProfile({
+        name: student.name || "",
+        email: student.email || "",
+        phone: student.phone || "",
+        college: student.college || "",
+        degree: student.degree || "",
+        graduationYear: student.graduationYear || "",
+        skills: student.skills || [],
+      });
+
+      setSkillsInput((student.skills || []).join(", "));
+    } catch (err) {
+      setError(err.message || "Unable to load profile.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchProfile();
+  }, []);
+
   const updateProfile = (field, value) => {
     setProfile((previous) => ({
       ...previous,
       [field]: value,
     }));
   };
+
+  const handleSave = async () => {
+    try {
+      setSaving(true);
+      setError("");
+      setMessage("");
+
+      const updatedData = {
+        name: profile.name,
+        phone: profile.phone,
+        college: profile.college,
+        degree: profile.degree,
+        graduationYear: Number(profile.graduationYear),
+        skills: skillsInput
+          .split(",")
+          .map((skill) => skill.trim())
+          .filter(Boolean),
+      };
+
+      const response = await api.put("/students/profile", updatedData);
+      const student = response.student;
+
+      setProfile({
+        name: student.name || "",
+        email: student.email || "",
+        phone: student.phone || "",
+        college: student.college || "",
+        degree: student.degree || "",
+        graduationYear: student.graduationYear || "",
+        skills: student.skills || [],
+      });
+
+      setSkillsInput((student.skills || []).join(", "));
+      setMessage("Profile updated successfully!");
+      setIsEditing(false);
+    } catch (err) {
+      setError(err.message || "Unable to update profile.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const completedFields = [
+    profile.name,
+    profile.email,
+    profile.phone,
+    profile.college,
+    profile.degree,
+    profile.graduationYear,
+    profile.skills.length > 0,
+  ].filter(Boolean).length;
+
+  const profileStrength = Math.round((completedFields / 7) * 100);
+
+  if (loading) {
+    return (
+      <div className="app-container">
+        <Navbar />
+        <div className="dashboard-layout">
+          <Sidebar />
+          <main className="dashboard-content professional-profile-page">
+            <p>Loading your profile...</p>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="app-container">
@@ -58,79 +152,104 @@ function Profile() {
       <div className="dashboard-layout">
         <Sidebar />
 
-        <main className="dashboard-content profile-page">
+        <main className="dashboard-content professional-profile-page">
 
-          <section className="profile-page-header">
+          {/* Header */}
+          <section className="professional-page-header">
             <div>
-              <span className="page-label">STUDENT ACCOUNT</span>
+              <span className="professional-eyebrow">
+                STUDENT ACCOUNT
+              </span>
               <h1>My Profile</h1>
-              <p>
-                Manage your personal information, academic background,
-                skills and professional achievements.
+              <p className="professional-header-label">
+                Manage your personal information, academic background and professional achievements.
               </p>
             </div>
-            <div className="profile-header-icon">👤</div>
+
+            <div className="profile-reference">
+              <span>PROFILE STATUS</span>
+              <strong>{profileStrength}%</strong>
+            </div>
           </section>
 
-          <section className="profile-overview-card">
+          {message && (
+            <div className="professional-profile-message success">
+              {message}
+            </div>
+          )}
 
-            <div className="profile-avatar">S</div>
+          {error && (
+            <div className="professional-profile-message error">
+              {error}
+            </div>
+          )}
 
-            <div className="profile-overview-details">
-              <h2>{profile.name}</h2>
-              <p>{profile.degree}</p>
-              <span>🎓 {profile.college}</span>
-              <span>📍 {profile.location}</span>
+          {/* Profile Overview */}
+          <section className="professional-profile-overview">
+            <div className="professional-profile-avatar">
+              {profile.name
+                ? profile.name.charAt(0).toUpperCase()
+                : "S"}
+            </div>
+
+            <div className="professional-profile-identity">
+              <span className="professional-eyebrow">
+                STUDENT PROFILE
+              </span>
+              <h2>{profile.name || "Student Name"}</h2>
+              <p>{profile.degree || "Degree not added"}</p>
+              <span>{profile.college || "College not added"}</span>
             </div>
 
             <button
-              className="edit-profile-button"
-              onClick={() => setIsEditing(!isEditing)}
+              className="professional-edit-button"
+              onClick={() => {
+                setIsEditing(!isEditing);
+                setMessage("");
+                setError("");
+              }}
             >
-              {isEditing ? "✓ Done Editing" : "✎ Edit Profile"}
+              {isEditing ? "Cancel Editing" : "Edit Profile"}
             </button>
-
           </section>
 
+          {/* Edit Form */}
           {isEditing && (
-            <section className="profile-section edit-profile-section">
-              <div className="profile-section-heading">
+            <section className="professional-profile-section">
+              <div className="professional-section-heading">
                 <div>
+                  <span className="professional-eyebrow">
+                    ACCOUNT SETTINGS
+                  </span>
                   <h2>Edit Personal Information</h2>
-                  <p>Update your profile details below.</p>
+                  <p>Update your details and save your changes.</p>
                 </div>
               </div>
 
-              <div className="profile-edit-grid">
+              <div className="professional-profile-edit-grid">
                 <label>
                   Full Name
                   <input
                     value={profile.name}
-                    onChange={(e) => updateProfile("name", e.target.value)}
+                    onChange={(e) =>
+                      updateProfile("name", e.target.value)
+                    }
                   />
                 </label>
 
                 <label>
                   Email Address
-                  <input
-                    value={profile.email}
-                    onChange={(e) => updateProfile("email", e.target.value)}
-                  />
+                  <input value={profile.email} readOnly />
+                  <small>Email address cannot be changed here.</small>
                 </label>
 
                 <label>
                   Phone Number
                   <input
                     value={profile.phone}
-                    onChange={(e) => updateProfile("phone", e.target.value)}
-                  />
-                </label>
-
-                <label>
-                  Location
-                  <input
-                    value={profile.location}
-                    onChange={(e) => updateProfile("location", e.target.value)}
+                    onChange={(e) =>
+                      updateProfile("phone", e.target.value)
+                    }
                   />
                 </label>
 
@@ -138,7 +257,9 @@ function Profile() {
                   College
                   <input
                     value={profile.college}
-                    onChange={(e) => updateProfile("college", e.target.value)}
+                    onChange={(e) =>
+                      updateProfile("college", e.target.value)
+                    }
                   />
                 </label>
 
@@ -146,174 +267,236 @@ function Profile() {
                   Degree
                   <input
                     value={profile.degree}
-                    onChange={(e) => updateProfile("degree", e.target.value)}
+                    onChange={(e) =>
+                      updateProfile("degree", e.target.value)
+                    }
                   />
                 </label>
 
                 <label>
                   Graduation Year
                   <input
-                    value={profile.graduation}
-                    onChange={(e) => updateProfile("graduation", e.target.value)}
+                    type="number"
+                    value={profile.graduationYear}
+                    onChange={(e) =>
+                      updateProfile("graduationYear", e.target.value)
+                    }
                   />
                 </label>
 
-                <label className="profile-about-field">
-                  About Me
-                  <textarea
-                    rows="4"
-                    value={profile.about}
-                    onChange={(e) => updateProfile("about", e.target.value)}
+                <label className="professional-profile-skills-input">
+                  Technical Skills
+                  <input
+                    value={skillsInput}
+                    onChange={(e) => setSkillsInput(e.target.value)}
+                    placeholder="Java, React, MySQL, Python"
                   />
+                  <small>Separate each skill with a comma.</small>
                 </label>
               </div>
+
+              <button
+                className="professional-edit-button"
+                onClick={handleSave}
+                disabled={saving}
+              >
+                {saving ? "Saving..." : "Save Changes"}
+              </button>
             </section>
           )}
 
-          <section className="profile-main-grid">
+          {/* Personal Details and Profile Strength */}
+          <section className="professional-profile-grid">
 
-            <div className="profile-section personal-details-section">
-              <div className="profile-section-heading">
+            <div className="professional-profile-section">
+              <div className="professional-section-heading">
                 <div>
+                  <span className="professional-eyebrow">
+                    CONTACT DETAILS
+                  </span>
                   <h2>Personal Information</h2>
-                  <p>Your basic contact details.</p>
                 </div>
-                <span>👤</span>
               </div>
 
-              <div className="profile-detail-list">
+              <div className="professional-profile-details">
                 <div>
                   <span>Email Address</span>
-                  <strong>{profile.email}</strong>
+                  <strong>{profile.email || "Not provided"}</strong>
                 </div>
                 <div>
                   <span>Phone Number</span>
-                  <strong>{profile.phone}</strong>
+                  <strong>{profile.phone || "Not provided"}</strong>
                 </div>
                 <div>
                   <span>Location</span>
-                  <strong>{profile.location}</strong>
+                  <strong>Tamil Nadu, India</strong>
                 </div>
                 <div>
                   <span>Graduation Year</span>
-                  <strong>{profile.graduation}</strong>
+                  <strong>{profile.graduationYear || "Not provided"}</strong>
                 </div>
               </div>
             </div>
 
-            <div className="profile-section profile-strength-section">
-              <div className="profile-section-heading">
+            <div className="professional-profile-section">
+              <div className="professional-section-heading">
                 <div>
+                  <span className="professional-eyebrow">
+                    PROFILE COMPLETION
+                  </span>
                   <h2>Profile Strength</h2>
-                  <p>Build a stronger professional profile.</p>
                 </div>
               </div>
 
-              <div className="profile-strength-circle">
-                <span>85%</span>
+              <div className="professional-strength-content">
+                <div className="professional-strength-number">
+                  {profileStrength}%
+                </div>
+                <div>
+                  <h3>
+                    {profileStrength >= 85
+                      ? "Great Progress"
+                      : profileStrength >= 50
+                      ? "Good Progress"
+                      : "Getting Started"}
+                  </h3>
+                  <p>Complete your profile to improve your professional presence.</p>
+                </div>
               </div>
 
-              <h3>Great Progress!</h3>
-              <p>
-                Complete your resume and add certifications to
-                improve your profile.
+              <div className="professional-strength-track">
+                <div style={{ width: `${profileStrength}%` }}></div>
+              </div>
+
+              <p className="professional-strength-caption">
+                {completedFields} of 7 profile sections completed
               </p>
-
-              <div className="profile-strength-bar">
-                <div style={{ width: "85%" }}></div>
-              </div>
             </div>
 
           </section>
 
-          <section className="profile-section">
-            <div className="profile-section-heading">
+          {/* About */}
+          <section className="professional-profile-section">
+            <div className="professional-section-heading">
               <div>
+                <span className="professional-eyebrow">
+                  INTRODUCTION
+                </span>
                 <h2>About Me</h2>
-                <p>Professional introduction</p>
+                <p>Your professional introduction.</p>
               </div>
-              <span>✍️</span>
             </div>
 
-            <p className="profile-about-text">{profile.about}</p>
+            <p className="professional-about-text">{about}</p>
           </section>
 
-          <section className="profile-section">
-            <div className="profile-section-heading">
+          {/* Education */}
+          <section className="professional-profile-section">
+            <div className="professional-section-heading">
               <div>
+                <span className="professional-eyebrow">
+                  ACADEMIC BACKGROUND
+                </span>
                 <h2>Education</h2>
-                <p>Your academic qualifications.</p>
+                <p>Your academic qualification details.</p>
               </div>
-              <span>🎓</span>
             </div>
 
-            <div className="education-card">
-              <div className="education-icon">🎓</div>
+            <div className="professional-education-record">
+              <div className="professional-education-marker">01</div>
               <div>
-                <h3>{profile.degree}</h3>
-                <p>{profile.college}</p>
-                <span>Expected Graduation: {profile.graduation}</span>
+                <h3>{profile.degree || "Degree not added"}</h3>
+                <p>{profile.college || "College not added"}</p>
+                <span>
+                  Expected Graduation: {profile.graduationYear || "Not specified"}
+                </span>
               </div>
             </div>
           </section>
 
-          <section className="profile-section">
-            <div className="profile-section-heading">
+          {/* Skills */}
+          <section className="professional-profile-section">
+            <div className="professional-section-heading">
               <div>
+                <span className="professional-eyebrow">
+                  TECHNICAL EXPERTISE
+                </span>
                 <h2>Technical Skills</h2>
                 <p>Technologies and abilities you are developing.</p>
               </div>
-              <span>💻</span>
+
+              <span className="professional-count">
+                {profile.skills.length} Skills
+              </span>
             </div>
 
-            <div className="profile-skills">
-              {skills.map((skill) => (
+            <div className="professional-profile-skills">
+              {profile.skills.map((skill) => (
                 <span key={skill}>{skill}</span>
               ))}
+
+              {profile.skills.length === 0 && (
+                <p>No skills added yet. Use Edit Profile to add skills.</p>
+              )}
             </div>
           </section>
 
-          <section className="profile-section">
-            <div className="profile-section-heading">
+          {/* Projects */}
+          <section className="professional-profile-section">
+            <div className="professional-section-heading">
               <div>
+                <span className="professional-eyebrow">
+                  PRACTICAL EXPERIENCE
+                </span>
                 <h2>Projects & Experience</h2>
-                <p>Showcase your practical work.</p>
+                <p>Selected projects demonstrating practical work.</p>
               </div>
-              <span>🚀</span>
             </div>
 
-            <div className="profile-projects">
-              {projects.map((project) => (
-                <article className="profile-project-card" key={project.name}>
-                  <div className="project-icon">📁</div>
-                  <div>
-                    <h3>{project.name}</h3>
-                    <span>{project.technology}</span>
-                    <p>{project.description}</p>
-                  </div>
+            <div className="professional-profile-projects">
+              {projects.map((project, index) => (
+                <article
+                  className="professional-profile-project"
+                  key={project.name}
+                >
+                  <span className="professional-project-number">
+                    PROJECT 0{index + 1}
+                  </span>
+                  <h3>{project.name}</h3>
+                  <span className="professional-project-tech">
+                    {project.technology}
+                  </span>
+                  <p>{project.description}</p>
                 </article>
               ))}
             </div>
           </section>
 
-          <section className="profile-section resume-section">
-            <div className="profile-section-heading">
+          {/* Resume */}
+          <section className="professional-profile-section">
+            <div className="professional-section-heading">
               <div>
+                <span className="professional-eyebrow">
+                  CAREER DOCUMENTS
+                </span>
                 <h2>Resume</h2>
-                <p>Keep your latest resume ready for applications.</p>
+                <p>Keep your latest resume ready for job applications.</p>
               </div>
-              <span>📄</span>
             </div>
 
-            <div className="resume-placeholder">
-              <span>📑</span>
+            <div className="professional-resume-panel">
               <div>
-                <h3>Upload Your Resume</h3>
-                <p>PDF format recommended. Resume upload will be enabled soon.</p>
+                <h3>Resume Management</h3>
+                <p>
+                  Resume upload functionality will be connected in a future update.
+                </p>
               </div>
+
               <button
                 type="button"
-                onClick={() => alert("Resume upload will be connected soon!")}
+                onClick={() =>
+                  alert("Resume upload will be connected soon!")
+                }
               >
                 Upload Resume
               </button>

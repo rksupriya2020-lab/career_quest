@@ -9,7 +9,7 @@ const {
   updateStudentProfile,
 } = require("../controllers/studentController");
 
-const protect = require("../middleware/authMiddleware");
+const authMiddleware = require("../middleware/authMiddleware");
 
 // Student registration
 router.post("/register", registerStudent);
@@ -17,10 +17,10 @@ router.post("/register", registerStudent);
 // Student login
 router.post("/login", loginStudent);
 
-// View student profile
-router.get("/profile", protect, getStudentProfile);
+// Get logged-in student profile
+router.get("/profile", authMiddleware, getStudentProfile);
 
 // Update student profile
-router.put("/profile", protect, updateStudentProfile);
+router.put("/profile", authMiddleware, updateStudentProfile);
 
 module.exports = router;

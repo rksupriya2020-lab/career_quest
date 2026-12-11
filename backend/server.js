@@ -10,6 +10,7 @@ const savedJobRoutes = require("./routes/savedJobRoutes");
 const applicationRoutes = require("./routes/applicationRoutes");
 const guidanceRoutes = require("./routes/guidanceRoutes");
 const dashboardRoutes = require("./routes/dashboardRoutes");
+const adminRoutes = require("./routes/adminRoutes");
 const app = express();
 
 // Middleware
@@ -23,6 +24,7 @@ app.use("/api/saved-jobs", savedJobRoutes);
 app.use("/api/applications", applicationRoutes);
 app.use("/api/guidance", guidanceRoutes);
 app.use("/api/dashboard", dashboardRoutes);
+app.use("/api/admin", adminRoutes);
 
 // Test API
 app.get("/", (req, res) => {

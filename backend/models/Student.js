@@ -46,11 +46,33 @@ const studentSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+
     role: {
-  type: String,
-  enum: ["student", "admin"],
-  default: "student",
-},
+      type: String,
+      enum: ["student", "company", "admin"],
+      default: "student",
+    },
+
+    companyName: {
+      type: String,
+      default: "",
+    },
+
+    companyDescription: {
+      type: String,
+      default: "",
+    },
+
+    companyWebsite: {
+      type: String,
+      default: "",
+    },
+
+    approvalStatus: {
+      type: String,
+      enum: ["not_required", "pending", "approved", "rejected"],
+      default: "not_required",
+    },
   },
   {
     timestamps: true,

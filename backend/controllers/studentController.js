@@ -3,7 +3,7 @@ const Student = require("../models/Student");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
-// Register a new student
+// Register Student or Company
 const registerStudent = async (req, res) => {
   try {
     const {
@@ -15,9 +15,12 @@ const registerStudent = async (req, res) => {
       degree,
       graduationYear,
       skills,
+      role,
+      companyName,
+      companyDescription,
+      companyWebsite,
     } = req.body;
 
-    // Check required fields
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
@@ -25,7 +28,22 @@ const registerStudent = async (req, res) => {
       });
     }
 
-    // Check whether email already exists
+    const accountRole = role || "student";
+
+    if (!["student", "company"].includes(accountRole)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid registration role",
+      });
+    }
+
+    if (accountRole === "company" && !companyName) {
+      return res.status(400).json({
+        success: false,
+        message: "Company name is required",
+      });
+    }
+
     const existingStudent = await Student.findOne({
       email: email.toLowerCase(),
     });
@@ -37,22 +55,34 @@ const registerStudent = async (req, res) => {
       });
     }
 
-    // Encrypt password
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    // Create student
     const student = await Student.create({
       name,
       email,
       password: hashedPassword,
       phone,
-      college,
-      degree,
-      graduationYear,
-      skills,
+      college: accountRole === "student" ? college : "",
+      degree: accountRole === "student" ? degree : "",
+      graduationYear: accountRole === "student" ? graduationYear : null,
+      skills: accountRole === "student" ? skills : [],
+      role: accountRole,
+      companyName: accountRole === "company" ? companyName : "",
+      companyDescription:
+        accountRole === "company" ? companyDescription : "",
+      companyWebsite: accountRole === "company" ? companyWebsite : "",
+      approvalStatus:
+        accountRole === "company" ? "pending" : "not_required",
     });
 
-    // Generate login token
+    // Company accounts must wait for admin approval.
+    if (accountRole === "company") {
+      return res.status(201).json({
+        success: true,
+        message: "Company registration submitted. Please wait for admin approval.",
+      });
+    }
+
     const token = jwt.sign(
       { id: student._id },
       process.env.JWT_SECRET,
@@ -69,6 +99,7 @@ const registerStudent = async (req, res) => {
         email: student.email,
         college: student.college,
         degree: student.degree,
+        role: student.role,
       },
     });
   } catch (error) {
@@ -79,12 +110,11 @@ const registerStudent = async (req, res) => {
   }
 };
 
-// Student Login
+// Login Student or Approved Company
 const loginStudent = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    // Check required fields
     if (!email || !password) {
       return res.status(400).json({
         success: false,
@@ -92,7 +122,6 @@ const loginStudent = async (req, res) => {
       });
     }
 
-    // Find student by email
     const student = await Student.findOne({
       email: email.toLowerCase(),
     });
@@ -104,11 +133,7 @@ const loginStudent = async (req, res) => {
       });
     }
 
-    // Compare password
-    const isMatch = await bcrypt.compare(
-      password,
-      student.password
-    );
+    const isMatch = await bcrypt.compare(password, student.password);
 
     if (!isMatch) {
       return res.status(401).json({
@@ -117,7 +142,16 @@ const loginStudent = async (req, res) => {
       });
     }
 
-    // Generate JWT token
+    if (student.role === "company" && student.approvalStatus !== "approved") {
+      return res.status(403).json({
+        success: false,
+        message:
+          student.approvalStatus === "rejected"
+            ? "Your company registration was rejected."
+            : "Your company account is waiting for admin approval.",
+      });
+    }
+
     const token = jwt.sign(
       { id: student._id },
       process.env.JWT_SECRET,
@@ -134,6 +168,8 @@ const loginStudent = async (req, res) => {
         email: student.email,
         college: student.college,
         degree: student.degree,
+        role: student.role,
+        companyName: student.companyName,
       },
     });
   } catch (error) {
@@ -144,17 +180,15 @@ const loginStudent = async (req, res) => {
   }
 };
 
-// Get logged-in student profile
+// Get logged-in profile
 const getStudentProfile = async (req, res) => {
   try {
-    const student = await Student.findById(req.studentId).select(
-      "-password"
-    );
+    const student = await Student.findById(req.user.id).select("-password");
 
     if (!student) {
       return res.status(404).json({
         success: false,
-        message: "Student profile not found",
+        message: "Profile not found",
       });
     }
 
@@ -171,7 +205,7 @@ const getStudentProfile = async (req, res) => {
   }
 };
 
-// Update student profile
+// Update profile
 const updateStudentProfile = async (req, res) => {
   try {
     const {
@@ -184,7 +218,7 @@ const updateStudentProfile = async (req, res) => {
     } = req.body;
 
     const student = await Student.findByIdAndUpdate(
-      req.studentId,
+      req.user.id,
       {
         name,
         phone,
@@ -202,7 +236,7 @@ const updateStudentProfile = async (req, res) => {
     if (!student) {
       return res.status(404).json({
         success: false,
-        message: "Student not found",
+        message: "Profile not found",
       });
     }
 
@@ -219,5 +253,9 @@ const updateStudentProfile = async (req, res) => {
   }
 };
 
-module.exports = { registerStudent ,loginStudent,getStudentProfile, updateStudentProfile,
+module.exports = {
+  registerStudent,
+  loginStudent,
+  getStudentProfile,
+  updateStudentProfile,
 };

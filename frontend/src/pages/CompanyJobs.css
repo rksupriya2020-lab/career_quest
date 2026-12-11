@@ -1,0 +1,434 @@
+
+/* =====================================
+   CAREERQUEST - COMPANY JOB MANAGEMENT
+===================================== */
+
+.cq-manage-jobs {
+  min-height: 100vh;
+  background: #f5f7fb;
+  color: #24334a;
+  font-family: "Segoe UI", Arial, sans-serif;
+}
+
+.cq-manage-topbar {
+  height: 76px;
+  padding: 0 6%;
+  background: #ffffff;
+  border-bottom: 1px solid #e8edf4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.cq-manage-brand {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  color: #1c2d47;
+  text-decoration: none;
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.cq-manage-brand-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: #315db2;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 21px;
+}
+
+.cq-back-dashboard {
+  color: #4169b2;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.cq-back-dashboard:hover {
+  color: #1d438a;
+}
+
+.cq-manage-content {
+  width: 90%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 38px 0 50px;
+}
+
+.cq-manage-heading {
+  margin-bottom: 27px;
+}
+
+.cq-manage-heading > div > span {
+  color: #4169b2;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+}
+
+.cq-manage-heading h1 {
+  margin-top: 9px;
+  color: #1e2e46;
+  font-size: 27px;
+  font-weight: 750;
+}
+
+.cq-manage-heading p {
+  margin-top: 8px;
+  color: #8491a4;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+/* NOTIFICATIONS */
+
+.cq-manage-success,
+.cq-manage-error {
+  margin-bottom: 20px;
+  padding: 13px 17px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cq-manage-success {
+  background: #eaf7ef;
+  color: #218456;
+  border: 1px solid #ccebd9;
+}
+
+.cq-manage-error {
+  background: #fff0ee;
+  color: #bd4c43;
+  border: 1px solid #f4d1cc;
+}
+
+/* FORM PANEL */
+
+.cq-job-form-panel,
+.cq-existing-jobs {
+  background: #ffffff;
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  box-shadow: 0 3px 14px rgba(25, 45, 75, 0.035);
+}
+
+.cq-job-form-panel {
+  padding: 27px 30px;
+  margin-bottom: 28px;
+}
+
+.cq-job-form-heading,
+.cq-existing-jobs-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.cq-job-form-heading {
+  padding-bottom: 21px;
+  margin-bottom: 23px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.cq-job-form-heading h2,
+.cq-existing-jobs-heading h2 {
+  color: #26364e;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.cq-job-form-heading p,
+.cq-existing-jobs-heading p {
+  margin-top: 6px;
+  color: #8a96a7;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.cq-cancel-edit {
+  padding: 9px 13px;
+  border: 1px solid #dce3ee;
+  background: #ffffff;
+  color: #617087;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* FORM FIELDS */
+
+.cq-job-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 21px 24px;
+}
+
+.cq-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cq-form-field label {
+  color: #40516a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cq-form-field input,
+.cq-form-field select,
+.cq-form-field textarea {
+  width: 100%;
+  padding: 12px 13px;
+  border: 1px solid #dfe5ee;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #33445c;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.cq-form-field input,
+.cq-form-field select {
+  height: 42px;
+}
+
+.cq-form-field input:focus,
+.cq-form-field select:focus,
+.cq-form-field textarea:focus {
+  border-color: #5277c2;
+  box-shadow: 0 0 0 3px rgba(65, 105, 178, 0.09);
+}
+
+.cq-form-field input:disabled {
+  background: #f4f6f9;
+  color: #8793a4;
+  cursor: not-allowed;
+}
+
+.cq-form-field textarea {
+  resize: vertical;
+  line-height: 1.6;
+}
+
+.cq-form-field small {
+  color: #98a3b1;
+  font-size: 10px;
+}
+
+.cq-full-width {
+  grid-column: 1 / -1;
+}
+
+/* FORM ACTION */
+
+.cq-job-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #edf0f5;
+}
+
+.cq-publish-job-button {
+  padding: 12px 22px;
+  border: none;
+  border-radius: 6px;
+  background: #315db2;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.cq-publish-job-button:hover {
+  background: #24498f;
+}
+
+.cq-publish-job-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* EXISTING JOBS */
+
+.cq-existing-jobs {
+  padding: 25px 28px;
+}
+
+.cq-existing-jobs-heading {
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.cq-existing-jobs-heading > span {
+  padding: 7px 11px;
+  background: #edf2ff;
+  color: #4169b2;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.cq-jobs-loading,
+.cq-no-jobs {
+  padding: 35px 15px;
+  text-align: center;
+  color: #8995a7;
+  font-size: 12px;
+}
+
+.cq-no-jobs h3 {
+  color: #34445b;
+  font-size: 14px;
+}
+
+.cq-no-jobs p {
+  margin-top: 7px;
+  font-size: 11px;
+}
+
+/* JOB CARDS */
+
+.cq-managed-job-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cq-managed-job-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 5px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.cq-managed-job-card:last-child {
+  border-bottom: none;
+}
+
+.cq-managed-job-info h3 {
+  color: #26364e;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.cq-managed-job-info p {
+  margin-top: 6px;
+  color: #758297;
+  font-size: 11px;
+}
+
+.cq-managed-job-info > span {
+  display: inline-block;
+  margin-top: 8px;
+  color: #9aa5b4;
+  font-size: 10px;
+}
+
+.cq-managed-job-actions {
+  display: flex;
+  gap: 9px;
+  flex-shrink: 0;
+}
+
+.cq-edit-job-button,
+.cq-close-job-button {
+  padding: 9px 13px;
+  border-radius: 5px;
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.cq-edit-job-button {
+  border: 1px solid #dce5f5;
+  background: #f2f5fc;
+  color: #4169b2;
+}
+
+.cq-edit-job-button:hover {
+  background: #e5ebf9;
+}
+
+.cq-close-job-button {
+  border: 1px solid #f1d8d5;
+  background: #fff7f6;
+  color: #bd5b51;
+}
+
+.cq-close-job-button:hover {
+  background: #ffebe8;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 700px) {
+  .cq-manage-topbar {
+    height: 65px;
+    padding: 0 17px;
+  }
+
+  .cq-manage-content {
+    width: 92%;
+    padding-top: 27px;
+  }
+
+  .cq-manage-heading h1 {
+    font-size: 23px;
+  }
+
+  .cq-job-form-panel,
+  .cq-existing-jobs {
+    padding: 20px 16px;
+  }
+
+  .cq-job-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .cq-full-width {
+    grid-column: auto;
+  }
+
+  .cq-managed-job-card {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 13px;
+  }
+
+  .cq-managed-job-actions {
+    width: 100%;
+  }
+}
+
+@media (max-width: 420px) {
+  .cq-manage-brand {
+    font-size: 16px;
+  }
+
+  .cq-back-dashboard {
+    font-size: 10px;
+  }
+
+  .cq-job-form-heading,
+  .cq-existing-jobs-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -1,65 +1,79 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import api from "../api/api";
 
 function SavedJobs() {
   const [search, setSearch] = useState("");
+  const [savedJobs, setSavedJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
-  const [savedJobs, setSavedJobs] = useState([
-    {
-      id: 1,
-      role: "Java Developer Intern",
-      company: "Tech Solutions",
-      location: "Bangalore",
-      type: "Internship",
-      salary: "₹15,000/month",
-      skills: ["Java", "Spring Boot", "MySQL"],
-      savedDate: "26 Nov 2026",
-    },
-    {
-      id: 2,
-      role: "Frontend Developer",
-      company: "Innovate Labs",
-      location: "Chennai",
-      type: "Full Time",
-      salary: "₹4–6 LPA",
-      skills: ["React", "JavaScript", "CSS"],
-      savedDate: "24 Nov 2026",
-    },
-    {
-      id: 3,
-      role: "Software Engineer",
-      company: "NextGen Technologies",
-      location: "Coimbatore",
-      type: "Full Time",
-      salary: "₹5–7 LPA",
-      skills: ["Java", "SQL", "DSA"],
-      savedDate: "22 Nov 2026",
-    },
-    {
-      id: 4,
-      role: "Python Developer Intern",
-      company: "CloudTech",
-      location: "Remote",
-      type: "Internship",
-      salary: "₹12,000/month",
-      skills: ["Python", "Django", "API"],
-      savedDate: "20 Nov 2026",
-    },
-  ]);
-
-  const removeJob = (id) => {
-    setSavedJobs((previousJobs) =>
-      previousJobs.filter((job) => job.id !== id)
-    );
+  const fetchSavedJobs = async () => {
+    try {
+      const response = await api.get("/saved-jobs");
+      setSavedJobs(response.savedJobs || []);
+      setError("");
+    } catch (err) {
+      setError(err.message || "Unable to load saved jobs.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const filteredJobs = savedJobs.filter((job) =>
-    `${job.role} ${job.company} ${job.skills.join(" ")}`
+  useEffect(() => {
+    fetchSavedJobs();
+  }, []);
+
+  const removeJob = async (jobId) => {
+    try {
+      await api.delete(`/saved-jobs/${jobId}`);
+
+      setSavedJobs((previousJobs) =>
+        previousJobs.filter((item) => item.job?._id !== jobId)
+      );
+
+      setMessage("Job removed from your saved list.");
+    } catch (err) {
+      setMessage(err.message || "Unable to remove job.");
+    }
+  };
+
+  const applyForJob = async (jobId) => {
+    try {
+      await api.post("/applications", {
+        jobId,
+        coverLetter: "",
+      });
+
+      setMessage("Application submitted successfully!");
+    } catch (err) {
+      setMessage(err.message || "Unable to submit application.");
+    }
+  };
+
+  const filteredJobs = savedJobs.filter((item) => {
+    const job = item.job;
+    if (!job) return false;
+
+    const skills = (job.skills || []).join(" ");
+
+    return `${job.title} ${job.company} ${skills}`
       .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+      .includes(search.toLowerCase());
+  });
+
+  const internships = savedJobs.filter(
+    (item) => item.job?.jobType === "Internship"
+  ).length;
+
+  const fullTimeJobs = savedJobs.filter(
+    (item) => item.job?.jobType === "Full-time"
+  ).length;
 
   return (
     <div className="app-container">
@@ -68,133 +82,207 @@ function SavedJobs() {
       <div className="dashboard-layout">
         <Sidebar />
 
-        <main className="dashboard-content saved-jobs-page">
+        <main className="dashboard-content professional-saved-page">
 
-          <section className="saved-jobs-header">
+          {/* Page Header */}
+          <section className="professional-page-header">
             <div>
-              <span className="page-label">YOUR CAREER COLLECTION</span>
+              <span className="professional-eyebrow">
+                YOUR CAREER COLLECTION
+              </span>
+
               <h1>Saved Jobs</h1>
+
               <p>
-                Keep your favourite opportunities organised and
-                revisit them whenever you are ready to apply.
+                Manage your shortlisted opportunities and keep track
+                of the roles you plan to apply for.
               </p>
             </div>
-            <div className="saved-jobs-header-icon">🔖</div>
-          </section>
 
-          <section className="saved-jobs-overview">
-            <div>
-              <span>🔖</span>
-              <div>
-                <h2>{savedJobs.length}</h2>
-                <p>Saved Opportunities</p>
-              </div>
-            </div>
-
-            <div>
-              <span>💼</span>
-              <div>
-                <h2>
-                  {savedJobs.filter((job) => job.type === "Internship").length}
-                </h2>
-                <p>Internships</p>
-              </div>
-            </div>
-
-            <div>
-              <span>🏢</span>
-              <div>
-                <h2>
-                  {savedJobs.filter((job) => job.type === "Full Time").length}
-                </h2>
-                <p>Full-Time Jobs</p>
-              </div>
+            <div className="professional-header-label">
+              <span>CAREERQUEST</span>
+              <strong>Saved Opportunities</strong>
             </div>
           </section>
 
-          <section className="saved-jobs-section">
+          {/* Overview */}
+          <section className="professional-saved-stats">
 
-            <div className="saved-jobs-heading">
+            <div className="professional-saved-stat">
+              <div className="professional-stat-top">
+                <span>Total Bookmarks</span>
+                <span className="professional-stat-symbol">01</span>
+              </div>
+              <h2>{savedJobs.length}</h2>
+              <p>Saved opportunities</p>
+            </div>
+
+            <div className="professional-saved-stat">
+              <div className="professional-stat-top">
+                <span>Internships</span>
+                <span className="professional-stat-symbol">02</span>
+              </div>
+              <h2>{internships}</h2>
+              <p>Internship opportunities</p>
+            </div>
+
+            <div className="professional-saved-stat">
+              <div className="professional-stat-top">
+                <span>Full-time Roles</span>
+                <span className="professional-stat-symbol">03</span>
+              </div>
+              <h2>{fullTimeJobs}</h2>
+              <p>Permanent opportunities</p>
+            </div>
+
+          </section>
+
+          {/* Saved Opportunities */}
+          <section className="professional-saved-section">
+
+            <div className="professional-section-heading">
               <div>
+                <span className="professional-eyebrow">
+                  BOOKMARKED POSITIONS
+                </span>
                 <h2>Your Saved Opportunities</h2>
-                <p>Jobs you have bookmarked for future applications.</p>
+                <p>
+                  Review your selected jobs and take the next step
+                  in your career journey.
+                </p>
               </div>
+
+              <span className="professional-count">
+                {filteredJobs.length} RESULTS
+              </span>
             </div>
 
-            <div className="saved-jobs-search">
-              <span>🔍</span>
+            {/* Search */}
+            <div className="professional-saved-search">
+              <span>⌕</span>
               <input
                 type="text"
-                placeholder="Search saved jobs, companies or skills..."
+                placeholder="Search by job title, company or skill..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
             </div>
 
-            <div className="saved-jobs-grid">
-              {filteredJobs.length > 0 ? (
-                filteredJobs.map((job) => (
-                  <article className="saved-job-card" key={job.id}>
+            {/* Messages */}
+            {message && (
+              <div className="professional-saved-message">
+                {message}
+              </div>
+            )}
 
-                    <div className="saved-job-top">
-                      <div className="saved-company-icon">
-                        {job.company.charAt(0)}
+            {error && (
+              <div className="professional-saved-error">
+                {error}
+              </div>
+            )}
+
+            {/* Job List */}
+            {loading ? (
+              <div className="professional-saved-empty">
+                Loading your saved opportunities...
+              </div>
+            ) : filteredJobs.length > 0 ? (
+              <div className="professional-saved-list">
+                {filteredJobs.map((item, index) => {
+                  const job = item.job;
+
+                  return (
+                    <article
+                      className="professional-saved-card"
+                      key={item._id}
+                    >
+                      <div className="professional-saved-card-main">
+
+                        <div className="professional-saved-company">
+                          {job.company?.charAt(0) || "C"}
+                        </div>
+
+                        <div className="professional-saved-details">
+                          <div className="professional-saved-title-row">
+                            <h3>{job.title}</h3>
+                            <span className="professional-saved-type">
+                              {job.jobType || "Opportunity"}
+                            </span>
+                          </div>
+
+                          <p className="professional-saved-company-name">
+                            {job.company}
+                          </p>
+
+                          <div className="professional-saved-meta">
+                            <span>⌖ {job.location || "Location not specified"}</span>
+                            <span>
+                              {job.salary || "Salary not specified"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <span className="professional-saved-index">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
                       </div>
-                      <span className="saved-job-type">{job.type}</span>
-                    </div>
 
-                    <h3>{job.role}</h3>
-                    <p className="saved-company-name">{job.company}</p>
+                      <div className="professional-saved-bottom">
 
-                    <div className="saved-job-info">
-                      <span>📍 {job.location}</span>
-                      <span>💰 {job.salary}</span>
-                    </div>
+                        <div className="professional-saved-skills">
+                          {(job.skills || []).map((skill) => (
+                            <span key={skill}>{skill}</span>
+                          ))}
+                        </div>
 
-                    <div className="saved-job-skills">
-                      {job.skills.map((skill) => (
-                        <span key={skill}>{skill}</span>
-                      ))}
-                    </div>
+                        <div className="professional-saved-date">
+                          Saved{" "}
+                          {item.createdAt
+                            ? new Date(item.createdAt).toLocaleDateString(
+                                "en-IN"
+                              )
+                            : "Recently"}
+                        </div>
 
-                    <div className="saved-job-date">
-                      Saved on {job.savedDate}
-                    </div>
+                      </div>
 
-                    <div className="saved-job-actions">
-                      <button
-                        className="remove-saved-button"
-                        onClick={() => removeJob(job.id)}
-                      >
-                        Remove
-                      </button>
+                      <div className="professional-saved-actions">
+                        <button
+                          className="professional-remove-button"
+                          onClick={() => removeJob(job._id)}
+                        >
+                          Remove Bookmark
+                        </button>
 
-                      <button
-                        className="saved-apply-button"
-                        onClick={() =>
-                          alert("Application feature will be connected soon!")
-                        }
-                      >
-                        Apply Now →
-                      </button>
-                    </div>
-
-                  </article>
-                ))
-              ) : (
-                <div className="saved-jobs-empty">
-                  <span>🔖</span>
-                  <h3>No saved jobs found</h3>
-                  <p>
-                    Search for another job or explore opportunities
-                    to build your saved collection.
-                  </p>
-                </div>
-              )}
-            </div>
+                        <button
+                          className="professional-apply-button"
+                          onClick={() => applyForJob(job._id)}
+                        >
+                          Apply Now →
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="professional-saved-empty">
+                <div className="professional-empty-symbol">BOOKMARKS</div>
+                <h3>
+                  {search ? "No matching opportunities" : "No saved jobs yet"}
+                </h3>
+                <p>
+                  {search
+                    ? "Try another search term to find your saved opportunities."
+                    : "Your bookmarked jobs will appear here. Explore available opportunities and save the ones that match your career goals."}
+                </p>
+                <Link to="/jobs">
+                  Explore Job Opportunities →
+                </Link>
+              </div>
+            )}
 
           </section>
-
         </main>
       </div>
     </div>

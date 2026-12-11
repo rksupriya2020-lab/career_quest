@@ -1,0 +1,299 @@
+
+.cq-applicants-page {
+  min-height: 100vh;
+  background: #f4f6fb;
+}
+
+.cq-applicants-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px 30px;
+}
+
+.cq-applicants-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+.cq-applicants-eyebrow {
+  color: #6476d9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.5px;
+  margin-bottom: 10px;
+}
+
+.cq-applicants-heading h1 {
+  color: #172b4d;
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.cq-applicants-heading p {
+  color: #78869b;
+  font-size: 14px;
+}
+
+.cq-applicants-count {
+  background: #ffffff;
+  padding: 18px 25px;
+  border-radius: 12px;
+  border: 1px solid #e5eaf2;
+  min-width: 145px;
+  text-align: center;
+}
+
+.cq-applicants-count span,
+.cq-applicant-details span,
+.cq-applicant-skills > span,
+.cq-applicant-cover > span {
+  display: block;
+  color: #8490a3;
+  font-size: 12px;
+  margin-bottom: 7px;
+}
+
+.cq-applicants-count strong {
+  color: #5265cf;
+  font-size: 27px;
+}
+
+.cq-applicants-list {
+  display: grid;
+  gap: 20px;
+}
+
+.cq-applicant-card {
+  background: #ffffff;
+  border: 1px solid #e7ebf2;
+  border-radius: 14px;
+  padding: 25px;
+  box-shadow: 0 4px 15px rgba(30, 50, 90, 0.04);
+}
+
+.cq-applicant-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #edf0f5;
+}
+
+.cq-applicant-top h2 {
+  color: #263752;
+  font-size: 19px;
+  margin-bottom: 7px;
+}
+
+.cq-applicant-top p {
+  color: #8490a3;
+  font-size: 13px;
+}
+
+.cq-applicant-status {
+  padding: 7px 13px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #edf0f7;
+  color: #59677c;
+}
+
+.cq-applicant-status.applied {
+  background: #e9efff;
+  color: #4262c5;
+}
+
+.cq-applicant-status.under-review {
+  background: #fff3dc;
+  color: #a66b12;
+}
+
+.cq-applicant-status.shortlisted {
+  background: #e5f7ed;
+  color: #218653;
+}
+
+.cq-applicant-status.rejected {
+  background: #ffebeb;
+  color: #c34c4c;
+}
+
+.cq-applicant-status.selected {
+  background: #e4f6f5;
+  color: #16847d;
+}
+
+.cq-applicant-details {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  padding: 22px 0;
+}
+
+.cq-applicant-details strong {
+  color: #35445d;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.cq-applicant-skills {
+  padding-bottom: 20px;
+}
+
+.cq-applicant-skills > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: #8490a3;
+  font-size: 13px;
+}
+
+.cq-applicant-skills > div > span {
+  background: #f0f2ff;
+  color: #5868c8;
+  padding: 6px 11px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+.cq-applicant-cover {
+  background: #f8f9fc;
+  padding: 15px;
+  border-radius: 9px;
+  margin-bottom: 20px;
+}
+
+.cq-applicant-cover p {
+  color: #536178;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.cq-applicant-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f5;
+}
+
+.cq-applicant-footer > span {
+  color: #8994a6;
+  font-size: 12px;
+}
+
+.cq-applicant-footer label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #526078;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cq-applicant-footer select {
+  padding: 10px 12px;
+  border: 1px solid #dce2ec;
+  border-radius: 7px;
+  background: #ffffff;
+  color: #35445d;
+  outline: none;
+  cursor: pointer;
+}
+
+.cq-applicant-footer select:focus {
+  border-color: #6476d9;
+}
+
+.cq-applicant-footer select:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cq-applicants-empty {
+  background: #ffffff;
+  border: 1px solid #e7ebf2;
+  border-radius: 12px;
+  padding: 55px 20px;
+  text-align: center;
+  color: #8490a3;
+  font-size: 14px;
+}
+
+.cq-applicants-empty h3 {
+  color: #263752;
+  margin-bottom: 10px;
+}
+
+.cq-applicants-empty p {
+  line-height: 1.6;
+}
+
+.cq-applicants-success,
+.cq-applicants-error {
+  padding: 13px 16px;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  font-size: 13px;
+}
+
+.cq-applicants-success {
+  background: #e8f7ee;
+  color: #218653;
+}
+
+.cq-applicants-error {
+  background: #ffeded;
+  color: #c34c4c;
+}
+
+.cq-applicant-updating {
+  margin-top: 12px;
+  color: #6476d9;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .cq-applicants-container {
+    padding: 25px 16px;
+  }
+
+  .cq-applicants-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cq-applicant-details {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cq-applicant-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cq-applicant-footer label {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 450px) {
+  .cq-applicant-details {
+    grid-template-columns: 1fr;
+  }
+
+  .cq-applicant-top {
+    flex-direction: column;
+  }
+
+  .cq-applicant-card {
+    padding: 18px;
+  }
+}

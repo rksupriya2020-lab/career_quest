@@ -1,98 +1,135 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
-import { getSavedJobs, saveJob } from "../utils/SavedJobs";
+import api from "../api/api";
 
 function Jobs() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("All");
-  const [savedJobs, setSavedJobs] = useState(() => getSavedJobs());
+  const [experienceFilter, setExperienceFilter] = useState("All");
 
-  const jobs = [
-    {
-      id: 1,
-      role: "Java Developer Intern",
-      company: "Tech Solutions",
-      location: "Bangalore",
-      type: "Internship",
-      salary: "₹15,000/month",
-      skills: ["Java", "Spring Boot", "MySQL"],
-      description: "Work on backend development and enterprise applications.",
-    },
-    {
-      id: 2,
-      role: "Frontend Developer",
-      company: "Innovate Labs",
-      location: "Chennai",
-      type: "Full Time",
-      salary: "₹4–6 LPA",
-      skills: ["React", "JavaScript", "CSS"],
-      description: "Build responsive and modern web applications.",
-    },
-    {
-      id: 3,
-      role: "Software Engineer",
-      company: "NextGen Technologies",
-      location: "Coimbatore",
-      type: "Full Time",
-      salary: "₹5–7 LPA",
-      skills: ["Java", "SQL", "DSA"],
-      description: "Develop and maintain scalable software solutions.",
-    },
-    {
-      id: 4,
-      role: "Python Developer Intern",
-      company: "CloudTech",
-      location: "Remote",
-      type: "Internship",
-      salary: "₹12,000/month",
-      skills: ["Python", "Django", "API"],
-      description: "Learn and contribute to real-world software projects.",
-    },
-    {
-      id: 5,
-      role: "UI/UX Design Intern",
-      company: "Creative Studio",
-      location: "Chennai",
-      type: "Internship",
-      salary: "₹10,000/month",
-      skills: ["Figma", "UI Design", "Prototyping"],
-      description: "Create user-friendly digital experiences.",
-    },
-    {
-      id: 6,
-      role: "Data Analyst",
-      company: "Data Insights",
-      location: "Bangalore",
-      type: "Full Time",
-      salary: "₹4–5 LPA",
-      skills: ["Python", "Excel", "SQL"],
-      description: "Analyze data and generate meaningful business insights.",
-    },
-  ];
+  const [jobs, setJobs] = useState([]);
+  const [savedJobs, setSavedJobs] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [processingJob, setProcessingJob] = useState("");
 
-  const handleSaveJob = (job) => {
-    const updatedJobs = saveJob(job);
-    setSavedJobs(updatedJobs);
+  useEffect(() => {
+    const fetchJobs = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const jobsResponse = await api.get("/jobs");
+        setJobs(jobsResponse.jobs || []);
+
+        try {
+          const savedResponse = await api.get("/saved-jobs");
+          setSavedJobs(savedResponse.savedJobs || []);
+        } catch (err) {
+          console.error("Could not load saved jobs:", err.message);
+        }
+      } catch (err) {
+        setError(err.message || "Unable to load jobs.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchJobs();
+  }, []);
+
+  const showMessage = (text) => {
+    setMessage(text);
+    setTimeout(() => setMessage(""), 3000);
   };
 
+  // Save job
+  const handleSaveJob = async (jobId) => {
+    try {
+      setProcessingJob(jobId);
+
+      await api.post("/saved-jobs", { jobId });
+
+      const savedResponse = await api.get("/saved-jobs");
+      setSavedJobs(savedResponse.savedJobs || []);
+
+      showMessage("Job saved successfully!");
+    } catch (err) {
+      showMessage(err.message || "Unable to save job.");
+    } finally {
+      setProcessingJob("");
+    }
+  };
+
+  // Apply for job
+  const handleApplyJob = async (jobId) => {
+    try {
+      setProcessingJob(jobId);
+
+      await api.post("/applications", {
+        jobId,
+        coverLetter: "",
+      });
+
+      showMessage("Application submitted successfully!");
+    } catch (err) {
+      showMessage(err.message || "Unable to submit application.");
+    } finally {
+      setProcessingJob("");
+    }
+  };
+
+  // Experience options from actual job records
+  const experienceOptions = [
+    ...new Set(
+      jobs
+        .map((job) => job.experience)
+        .filter(Boolean)
+    ),
+  ];
+
+  // Search and filter
   const filteredJobs = jobs.filter((job) => {
-    const searchText = search.toLowerCase();
+    const searchText = search.toLowerCase().trim();
 
     const matchesSearch =
-      job.role.toLowerCase().includes(searchText) ||
-      job.company.toLowerCase().includes(searchText) ||
-      job.location.toLowerCase().includes(searchText) ||
-      job.skills.some((skill) =>
+      (job.title || "").toLowerCase().includes(searchText) ||
+      (job.company || "").toLowerCase().includes(searchText) ||
+      (job.location || "").toLowerCase().includes(searchText) ||
+      (job.skills || []).some((skill) =>
         skill.toLowerCase().includes(searchText)
       );
 
-    const matchesFilter =
-      filter === "All" || job.type === filter;
+    const matchesJobType =
+      filter === "All" || job.jobType === filter;
 
-    return matchesSearch && matchesFilter;
+    const matchesExperience =
+      experienceFilter === "All" ||
+      job.experience === experienceFilter;
+
+    return (
+      matchesSearch &&
+      matchesJobType &&
+      matchesExperience
+    );
   });
+
+  const internshipCount = jobs.filter(
+    (job) => job.jobType === "Internship"
+  ).length;
+
+  const fullTimeCount = jobs.filter(
+    (job) => job.jobType === "Full-time"
+  ).length;
+
+  const clearFilters = () => {
+    setSearch("");
+    setFilter("All");
+    setExperienceFilter("All");
+  };
 
   return (
     <div className="app-container">
@@ -103,10 +140,15 @@ function Jobs() {
 
         <main className="dashboard-content jobs-page">
 
+          {/* Header */}
           <section className="jobs-header">
             <div>
-              <span className="page-label">CAREER OPPORTUNITIES</span>
+              <span className="page-label">
+                CAREER OPPORTUNITIES
+              </span>
+
               <h1>Find Your Dream Job</h1>
+
               <p>
                 Discover opportunities that match your skills,
                 interests and career goals.
@@ -116,6 +158,7 @@ function Jobs() {
             <div className="jobs-header-icon">💼</div>
           </section>
 
+          {/* Overview */}
           <section className="jobs-overview">
             <div>
               <h2>{jobs.length}</h2>
@@ -123,21 +166,19 @@ function Jobs() {
             </div>
 
             <div>
-              <h2>
-                {jobs.filter((job) => job.type === "Internship").length}
-              </h2>
+              <h2>{internshipCount}</h2>
               <p>Internship Roles</p>
             </div>
 
             <div>
-              <h2>
-                {jobs.filter((job) => job.type === "Full Time").length}
-              </h2>
+              <h2>{fullTimeCount}</h2>
               <p>Full-Time Roles</p>
             </div>
           </section>
 
+          {/* Search and Filters */}
           <section className="jobs-search-panel">
+
             <div className="jobs-search">
               <span>🔍</span>
 
@@ -155,83 +196,162 @@ function Jobs() {
             >
               <option value="All">All Opportunities</option>
               <option value="Internship">Internships</option>
-              <option value="Full Time">Full Time</option>
+              <option value="Full-time">Full Time</option>
             </select>
+
+            <select
+              value={experienceFilter}
+              onChange={(e) =>
+                setExperienceFilter(e.target.value)
+              }
+            >
+              <option value="All">All Experience</option>
+
+              {experienceOptions.map((experience) => (
+                <option key={experience} value={experience}>
+                  {experience}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              className="clear-filters-button"
+              onClick={clearFilters}
+            >
+              Clear Filters
+            </button>
+
           </section>
 
+          {/* Results */}
           <div className="jobs-results-heading">
             <div>
               <h2>Available Opportunities</h2>
-              <p>{filteredJobs.length} opportunities found</p>
+              <p>
+                {filteredJobs.length} of {jobs.length} opportunities found
+              </p>
             </div>
           </div>
 
-          <section className="jobs-list">
-            {filteredJobs.length > 0 ? (
-              filteredJobs.map((job) => {
-                const isSaved = savedJobs.some(
-                  (savedJob) => savedJob.id === job.id
-                );
+          {message && (
+            <p className="jobs-message">{message}</p>
+          )}
 
-                return (
-                  <article className="job-card" key={job.id}>
-                    <div className="job-card-top">
-                      <div className="job-company-icon">
-                        {job.company.charAt(0)}
+          {loading ? (
+            <div className="no-jobs">
+              <h3>Loading opportunities...</h3>
+            </div>
+          ) : error ? (
+            <div className="no-jobs">
+              <h3>Unable to load jobs</h3>
+              <p>{error}</p>
+            </div>
+          ) : (
+            <section className="jobs-list">
+
+              {filteredJobs.length > 0 ? (
+                filteredJobs.map((job) => {
+                  const jobId = job._id;
+
+                  const isSaved = savedJobs.some(
+                    (savedJob) =>
+                      String(
+                        savedJob.job?._id || savedJob.job
+                      ) === String(jobId)
+                  );
+
+                  return (
+                    <article
+                      className="job-card"
+                      key={jobId}
+                    >
+                      <div className="job-card-top">
+                        <div className="job-company-icon">
+                          {job.company?.charAt(0) || "C"}
+                        </div>
+
+                        <span className="job-type">
+                          {job.jobType || "Not specified"}
+                        </span>
                       </div>
 
-                      <span className="job-type">{job.type}</span>
-                    </div>
+                      <h3>{job.title}</h3>
 
-                    <h3>{job.role}</h3>
+                      <p className="job-company">
+                        {job.company}
+                      </p>
 
-                    <p className="job-company">{job.company}</p>
+                      <p className="job-description">
+                        {job.description}
+                      </p>
 
-                    <p className="job-description">
-                      {job.description}
-                    </p>
+                      <div className="job-information">
+                        <span>
+                          📍 {job.location || "Not specified"}
+                        </span>
 
-                    <div className="job-information">
-                      <span>📍 {job.location}</span>
-                      <span>💰 {job.salary}</span>
-                    </div>
+                        <span>
+                          💰 {job.salary || "Not specified"}
+                        </span>
 
-                    <div className="job-skills">
-                      {job.skills.map((skill) => (
-                        <span key={skill}>{skill}</span>
-                      ))}
-                    </div>
+                        <span>
+                          🎓 {job.experience || "Not specified"}
+                        </span>
+                      </div>
 
-                    <div className="job-card-footer">
-                      <button
-                        className="save-job-button"
-                        type="button"
-                        disabled={isSaved}
-                        onClick={() => handleSaveJob(job)}
-                      >
-                        {isSaved ? "✓ Saved" : "♡ Save Job"}
-                      </button>
+                      <div className="job-skills">
+                        {(job.skills || []).map((skill) => (
+                          <span key={skill}>{skill}</span>
+                        ))}
+                      </div>
 
-                      <button
-                        className="apply-job-button"
-                        type="button"
-                        onClick={() =>
-                          alert("Application feature will be connected soon!")
-                        }
-                      >
-                        Apply Now →
-                      </button>
-                    </div>
-                  </article>
-                );
-              })
-            ) : (
-              <div className="no-jobs">
-                <h3>No matching jobs found</h3>
-                <p>Try another search term or change your filter.</p>
-              </div>
-            )}
-          </section>
+                      <div className="job-card-footer">
+
+                        <button
+                          className="save-job-button"
+                          type="button"
+                          disabled={isSaved || processingJob === jobId}
+                          onClick={() => handleSaveJob(jobId)}
+                        >
+                          {isSaved ? "✓ Saved" : "♡ Save Job"}
+                        </button>
+
+                        <button
+                          className="apply-job-button"
+                          type="button"
+                          disabled={processingJob === jobId}
+                          onClick={() => handleApplyJob(jobId)}
+                        >
+                          {processingJob === jobId
+                            ? "Please wait..."
+                            : "Apply Now →"}
+                        </button>
+
+                      </div>
+                    </article>
+                  );
+                })
+              ) : (
+                <div className="no-jobs">
+                  <h3>No matching jobs found</h3>
+
+                  <p>
+                    Try another search term or change your filters.
+                  </p>
+
+                  <button
+                    type="button"
+                    className="clear-filters-button"
+                    onClick={clearFilters}
+                  >
+                    Clear Filters
+                  </button>
+                </div>
+              )}
+
+            </section>
+          )}
 
         </main>
       </div>

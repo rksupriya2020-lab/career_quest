@@ -24,7 +24,7 @@ const saveJob = async (req, res) => {
     }
 
     const existingSavedJob = await SavedJob.findOne({
-      student: req.studentId,
+      student: req.user.id,
       job: jobId,
     });
 
@@ -36,7 +36,7 @@ const saveJob = async (req, res) => {
     }
 
     const savedJob = await SavedJob.create({
-      student: req.studentId,
+      student: req.user.id,
       job: jobId,
     });
 
@@ -57,7 +57,7 @@ const saveJob = async (req, res) => {
 const getSavedJobs = async (req, res) => {
   try {
     const savedJobs = await SavedJob.find({
-      student: req.studentId,
+      student: req.user.id,
     }).populate("job");
 
     res.status(200).json({
@@ -77,7 +77,7 @@ const getSavedJobs = async (req, res) => {
 const removeSavedJob = async (req, res) => {
   try {
     const deletedJob = await SavedJob.findOneAndDelete({
-      student: req.studentId,
+      student: req.user.id,
       job: req.params.jobId,
     });
 

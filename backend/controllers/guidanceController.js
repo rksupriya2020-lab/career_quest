@@ -41,7 +41,49 @@ const getGuidanceByCategory = async (req, res) => {
   }
 };
 
+// Create new career guidance
+const createGuidance = async (req, res) => {
+  try {
+    const {
+      title,
+      category,
+      description,
+      recommendedSkills,
+      resources,
+      targetRole,
+    } = req.body;
+
+    if (!title || !category || !description) {
+      return res.status(400).json({
+        success: false,
+        message: "Title, category and description are required",
+      });
+    }
+
+    const guidance = await Guidance.create({
+      title,
+      category,
+      description,
+      recommendedSkills,
+      resources,
+      targetRole,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Career guidance created successfully",
+      guidance,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
 module.exports = {
   getAllGuidance,
   getGuidanceByCategory,
+  createGuidance,
 };

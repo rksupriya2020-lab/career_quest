@@ -76,7 +76,147 @@ const getMyApplications = async (req, res) => {
   }
 };
 
+// Company: View applicants for its own jobs
+const getCompanyApplicants = async (req, res) => {
+  try {
+    const companyJobs = await Job.find({
+      postedBy: req.user.id,
+    }).select("_id");
+
+    const jobIds = companyJobs.map((job) => job._id);
+
+    const applications = await Application.find({
+      job: { $in: jobIds },
+    })
+      .populate("student", "name email college degree skills")
+      .populate("job", "title company location")
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: applications.length,
+      applications,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Company: Update an applicant's status
+const updateApplicationStatus = async (req, res) => {
+  try {
+    const { status } = req.body;
+
+    const allowedStatuses = [
+      "Under Review",
+      "Shortlisted",
+      "Rejected",
+      "Selected",
+    ];
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid application status",
+      });
+    }
+
+    const application = await Application.findById(req.params.id);
+
+    if (!application) {
+      return res.status(404).json({
+        success: false,
+        message: "Application not found",
+      });
+    }
+
+    const job = await Job.findOne({
+      _id: application.job,
+      postedBy: req.user.id,
+    });
+
+    if (!job) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot update applications for this job",
+      });
+    }
+
+    application.status = status;
+    await application.save();
+
+    res.status(200).json({
+      success: true,
+      message: "Application status updated successfully",
+      application,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+// Company: Get recruitment statistics
+const getCompanyApplicationStats = async (req, res) => {
+  try {
+    const companyJobs = await Job.find({
+      postedBy: req.user.id,
+    }).select("_id");
+
+    const jobIds = companyJobs.map((job) => job._id);
+
+    const filter = {
+      job: { $in: jobIds },
+    };
+
+    const [
+      totalApplicants,
+      shortlisted,
+      selected,
+      rejected,
+    ] = await Promise.all([
+      Application.countDocuments(filter),
+      Application.countDocuments({
+        ...filter,
+        status: "Shortlisted",
+      }),
+      Application.countDocuments({
+        ...filter,
+        status: "Selected",
+      }),
+      Application.countDocuments({
+        ...filter,
+        status: "Rejected",
+      }),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      statistics: {
+        totalApplicants,
+        shortlisted,
+        selected,
+        rejected,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+};
+
+
 module.exports = {
   applyForJob,
   getMyApplications,
+  getCompanyApplicants,
+  updateApplicationStatus,
+  getCompanyApplicationStats,
 };

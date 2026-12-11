@@ -14,7 +14,11 @@ const jobSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
-
+    postedBy: {
+       type: mongoose.Schema.Types.ObjectId,
+        ref: "Student",
+        required: true,
+    },
     location: {
       type: String,
       default: "Not specified",

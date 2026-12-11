@@ -1,61 +1,46 @@
 
+import { useEffect, useState } from "react";
+
 import Navbar from "../components/Navbar";
 import Sidebar from "../components/Sidebar";
+import api from "../api/api";
 
 function Guidance() {
-  const careers = [
-    {
-      title: "Full Stack Developer",
-      category: "Software Development",
-      match: "95%",
-      skills: ["Java", "React", "Spring Boot", "MySQL"],
-      description: "Build complete web applications, from user interfaces to backend services.",
-      icon: "💻",
-    },
-    {
-      title: "Data Analyst",
-      category: "Data & Analytics",
-      match: "88%",
-      skills: ["Python", "SQL", "Excel", "Power BI"],
-      description: "Analyze information and transform data into useful business insights.",
-      icon: "📊",
-    },
-    {
-      title: "Cloud Engineer",
-      category: "Cloud Computing",
-      match: "82%",
-      skills: ["AWS", "Linux", "Networking", "Docker"],
-      description: "Design, manage and maintain cloud infrastructure and services.",
-      icon: "☁️",
-    },
+  const [guidance, setGuidance] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const fetchGuidance = async () => {
+      try {
+        const response = await api.get("/guidance");
+        setGuidance(response.guidance || []);
+      } catch (err) {
+        setError(err.message || "Unable to load guidance.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchGuidance();
+  }, []);
+
+  const skills = [
+    ...new Set(
+      guidance.flatMap((item) => item.recommendedSkills || [])
+    ),
   ];
 
-  const roadmap = [
-    {
-      number: "01",
-      title: "Programming Fundamentals",
-      description: "Strengthen Java, Python and problem-solving skills.",
-      duration: "4 Weeks",
-    },
-    {
-      number: "02",
-      title: "Frontend Development",
-      description: "Learn HTML, CSS, JavaScript and React.",
-      duration: "5 Weeks",
-    },
-    {
-      number: "03",
-      title: "Backend Development",
-      description: "Understand Spring Boot, REST APIs and MySQL.",
-      duration: "6 Weeks",
-    },
-    {
-      number: "04",
-      title: "Projects & Interview Preparation",
-      description: "Build projects and practice technical interviews.",
-      duration: "4 Weeks",
-    },
-  ];
+  const careers = guidance.filter(
+    (item) => item.targetRole || item.category === "Career"
+  );
+
+  const roadmaps = guidance.filter(
+    (item) => item.category === "Skills" || item.recommendedSkills?.length
+  );
+
+  const displayedCareers = careers.length ? careers : guidance;
+  const displayedRoadmaps = roadmaps.length ? roadmaps : guidance;
 
   return (
     <div className="app-container">
@@ -64,139 +49,231 @@ function Guidance() {
       <div className="dashboard-layout">
         <Sidebar />
 
-        <main className="dashboard-content guidance-page">
+        <main className="dashboard-content professional-guidance">
 
-          <section className="guidance-hero">
+          <div className="professional-page-header">
             <div>
-              <span className="page-label">YOUR FUTURE STARTS HERE</span>
-              <h1>Discover Your Career Path</h1>
+              <span className="professional-eyebrow">
+                STUDENT DEVELOPMENT
+              </span>
+              <h1>Career Guidance</h1>
               <p>
-                Understand your strengths, explore career opportunities
-                and build the skills needed for your dream profession.
+                Explore career opportunities, identify essential skills
+                and follow structured learning pathways.
               </p>
-              <a href="#career-recommendations" className="guidance-hero-button">
-                Explore Career Paths →
-              </a>
             </div>
-            <div className="guidance-hero-icon">🎯</div>
+            <div className="professional-header-label">
+              <span className="status-dot"></span>
+              Learning Centre
+            </div>
+          </div>
+
+          {error && (
+            <div className="professional-error">{error}</div>
+          )}
+
+          <section className="professional-guidance-stats">
+            <article className="professional-stat-box">
+              <span className="professional-stat-icon">01</span>
+              <div>
+                <p>Total Resources</p>
+                <h2>{guidance.length}</h2>
+              </div>
+            </article>
+
+            <article className="professional-stat-box">
+              <span className="professional-stat-icon">02</span>
+              <div>
+                <p>Recommended Skills</p>
+                <h2>{skills.length}</h2>
+              </div>
+            </article>
+
+            <article className="professional-stat-box">
+              <span className="professional-stat-icon">03</span>
+              <div>
+                <p>Learning Pathways</p>
+                <h2>{roadmaps.length}</h2>
+              </div>
+            </article>
           </section>
 
-          {/* Overview */}
-          <section className="guidance-stats">
-            <div className="guidance-stat-card">
-              <span>🎓</span>
+          <section className="professional-guidance-section">
+            <div className="professional-section-heading">
               <div>
-                <h2>12+</h2>
-                <p>Career Paths</p>
-              </div>
-            </div>
-
-            <div className="guidance-stat-card">
-              <span>🧠</span>
-              <div>
-                <h2>8</h2>
-                <p>Skills Identified</p>
-              </div>
-            </div>
-
-            <div className="guidance-stat-card">
-              <span>📚</span>
-              <div>
-                <h2>4</h2>
-                <p>Learning Stages</p>
-              </div>
-            </div>
-          </section>
-
-          {/* Career Recommendations */}
-          <section id="career-recommendations" className="guidance-section">
-            <div className="guidance-section-heading">
-              <div>
+                <span>CAREER EXPLORATION</span>
                 <h2>Recommended Career Paths</h2>
-                <p>Explore careers based on your interests and skills.</p>
+                <p>Discover professional roles and the skills they require.</p>
+              </div>
+              <span className="professional-count">
+                {displayedCareers.length} Resources
+              </span>
+            </div>
+
+            {loading ? (
+              <div className="professional-empty">
+                Loading career recommendations...
+              </div>
+            ) : displayedCareers.length === 0 ? (
+              <div className="professional-empty">
+                No career recommendations available yet.
+              </div>
+            ) : (
+              <div className="professional-career-grid">
+                {displayedCareers.map((career) => (
+                  <article
+                    className="professional-career-card"
+                    key={career._id}
+                  >
+                    <div className="professional-career-top">
+                      <span className="professional-category">
+                        {career.category || "Career"}
+                      </span>
+                      <span className="professional-card-number">
+                        CAREER PATH
+                      </span>
+                    </div>
+
+                    <h3>{career.title}</h3>
+
+                    <p className="professional-career-description">
+                      {career.description}
+                    </p>
+
+                    <div className="professional-role">
+                      <span>Target Role</span>
+                      <strong>
+                        {career.targetRole || career.category}
+                      </strong>
+                    </div>
+
+                    <div className="professional-skills">
+                      <h4>Recommended Skills</h4>
+                      <div className="professional-skill-tags">
+                        {(career.recommendedSkills || []).map((skill) => (
+                          <span key={skill}>{skill}</span>
+                        ))}
+                      </div>
+                    </div>
+
+                    <a
+                      href="#professional-roadmap"
+                      className="professional-card-link"
+                    >
+                      Explore Learning Roadmap →
+                    </a>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <section className="professional-guidance-section">
+            <div className="professional-section-heading">
+              <div>
+                <span>SKILL DEVELOPMENT</span>
+                <h2>Recommended Skills</h2>
+                <p>Key competencies identified in your career resources.</p>
               </div>
             </div>
 
-            <div className="career-recommendation-grid">
-              {careers.map((career) => (
-                <article className="career-recommendation-card" key={career.title}>
-                  <div className="career-card-top">
-                    <span className="career-icon">{career.icon}</span>
-                    <span className="career-match">{career.match} Match</span>
+            <div className="professional-skills-panel">
+              {skills.length === 0 ? (
+                <p>No recommended skills available yet.</p>
+              ) : (
+                skills.map((skill, index) => (
+                  <div className="professional-skill-row" key={skill}>
+                    <div className="professional-skill-index">
+                      {String(index + 1).padStart(2, "0")}
+                    </div>
+                    <strong>{skill}</strong>
+                    <span>Recommended</span>
                   </div>
-
-                  <span className="career-category">{career.category}</span>
-                  <h3>{career.title}</h3>
-                  <p className="career-description">{career.description}</p>
-
-                  <h4>Required Skills</h4>
-                  <div className="career-skill-tags">
-                    {career.skills.map((skill) => (
-                      <span key={skill}>{skill}</span>
-                    ))}
-                  </div>
-
-                  <div className="career-card-footer">
-                    <span>Career Recommendation</span>
-                    <a href="#learning-roadmap">View Roadmap →</a>
-                  </div>
-                </article>
-              ))}
+                ))
+              )}
             </div>
           </section>
 
-          {/* Skill Analysis */}
-          <section className="guidance-section">
-            <div className="guidance-section-heading">
+          <section
+            className="professional-guidance-section"
+            id="professional-roadmap"
+          >
+            <div className="professional-section-heading">
               <div>
-                <h2>Skill Gap Analysis</h2>
-                <p>Understand your current skill development progress.</p>
+                <span>STRUCTURED LEARNING</span>
+                <h2>Learning Roadmap</h2>
+                <p>Follow the available learning resources step by step.</p>
               </div>
+              <span className="professional-count">
+                {displayedRoadmaps.length} Steps
+              </span>
             </div>
 
-            <div className="skill-analysis-panel">
-              {[
-                { name: "Java Programming", progress: 85 },
-                { name: "Web Development", progress: 70 },
-                { name: "Database Management", progress: 65 },
-                { name: "Problem Solving", progress: 75 },
-              ].map((skill) => (
-                <div className="skill-progress-item" key={skill.name}>
-                  <div className="skill-progress-heading">
-                    <strong>{skill.name}</strong>
-                    <span>{skill.progress}%</span>
-                  </div>
-                  <div className="skill-progress-track">
-                    <div
-                      className="skill-progress-fill"
-                      style={{ width: `${skill.progress}%` }}
-                    ></div>
-                  </div>
+            <div className="professional-roadmap-panel">
+              {loading ? (
+                <div className="professional-empty">
+                  Loading learning resources...
                 </div>
-              ))}
-            </div>
-          </section>
-
-          {/* Learning Roadmap */}
-          <section id="learning-roadmap" className="guidance-section">
-            <div className="guidance-section-heading">
-              <div>
-                <h2>Your Learning Roadmap</h2>
-                <p>A structured path to become a Full Stack Developer.</p>
-              </div>
-            </div>
-
-            <div className="learning-roadmap">
-              {roadmap.map((step) => (
-                <div className="roadmap-item" key={step.number}>
-                  <div className="roadmap-number">{step.number}</div>
-                  <div className="roadmap-content">
-                    <h3>{step.title}</h3>
-                    <p>{step.description}</p>
-                  </div>
-                  <span className="roadmap-duration">{step.duration}</span>
+              ) : displayedRoadmaps.length === 0 ? (
+                <div className="professional-empty">
+                  No learning resources available yet.
                 </div>
-              ))}
+              ) : (
+                displayedRoadmaps.map((step, index) => (
+                  <article
+                    className="professional-roadmap-item"
+                    key={step._id}
+                  >
+                    <div className="professional-roadmap-number">
+                      {String(index + 1).padStart(2, "0")}
+                    </div>
+
+                    <div className="professional-roadmap-content">
+                      <span>{step.category || "LEARNING RESOURCE"}</span>
+                      <h3>{step.title}</h3>
+                      <p>{step.description}</p>
+
+                      {step.recommendedSkills?.length > 0 && (
+                        <div className="professional-skill-tags">
+                          {step.recommendedSkills.map((skill) => (
+                            <span key={skill}>{skill}</span>
+                          ))}
+                        </div>
+                      )}
+
+                      {step.resources?.length > 0 && (
+                        <div className="professional-resource-links">
+                          {step.resources.map((resource, resourceIndex) => {
+                            const url =
+                              typeof resource === "string"
+                                ? null
+                                : resource.url;
+
+                            return url ? (
+                              <a
+                                key={resourceIndex}
+                                href={url}
+                                target="_blank"
+                                rel="noreferrer"
+                              >
+                                {resource.title || url} ↗
+                              </a>
+                            ) : (
+                              <p key={resourceIndex}>
+                                {resource}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <span className="professional-roadmap-role">
+                      {step.targetRole || step.category}
+                    </span>
+                  </article>
+                ))
+              )}
             </div>
           </section>
 
