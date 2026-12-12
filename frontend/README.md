@@ -1,16 +1,12 @@
-# React + Vite
+# CareerQuest frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+## Deploy to Vercel
 
-Currently, two official plugins are available:
+1. Import the GitHub repository into Vercel.
+2. Set **Root Directory** to `frontend`.
+3. Use `npm run build` as the build command and `dist` as the output directory.
+4. Deploy. The included `vercel.json` sends app routes to the Vite entry point so refreshing a route works.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The frontend reads the backend API URL from `VITE_API_BASE_URL`. Set it in Vercel's project environment variables to the deployed backend URL ending in `/api` (for example, `https://your-backend.example.com/api`), then redeploy. If the backend is not deployed, the app uses `http://localhost:3000/api`; the frontend can still be deployed, but login, jobs, applications, and other API-backed features will not work for visitors.
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+For local development, copy `.env.example` to `.env` and set `VITE_API_BASE_URL` to your backend URL.

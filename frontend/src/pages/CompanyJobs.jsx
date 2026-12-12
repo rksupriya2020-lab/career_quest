@@ -576,7 +576,7 @@ function CompanyJobs() {
             <p className="cq-jobs-loading">
               Loading vacancies...
             </p>
-          ) : jobsErrorMessage() ? (
+          ) : error ? (
             <div className="cq-no-jobs">
               <h3>Unable to load job vacancies</h3>
               <p>{error}</p>
